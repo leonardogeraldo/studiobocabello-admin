@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Studio Bocabello — Painel de Gestão</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: {
+  ink: '#141414', card: '#1f1f1f', card2: '#242424', line: '#333333',
+  cream: '#faf5f0', muted: '#a8a29e', gold: '#c9a96e', golddeep: '#9a7b45',
+  brandred: '#dc2626', brandreddeep: '#b91c1c'
+}}}}
+</script>
+<style>
+  body { background:#141414; color:#faf5f0; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  input, select, textarea { color-scheme: dark; }
+  .field { width:100%; background:#242424; border:1px solid #333; border-radius:.6rem; padding:.5rem .7rem; font-size:.85rem; color:#faf5f0; }
+  .field:focus { outline:none; border-color:#c9a96e; }
+  .btn-gold { background:#c9a96e; color:#141414; font-weight:600; border-radius:.6rem; padding:.5rem .9rem; font-size:.85rem; }
+  .btn-gold:hover { background:#d8bc85; }
+  .btn-ghost { background:#242424; border:1px solid #333; color:#faf5f0; border-radius:.6rem; padding:.5rem .9rem; font-size:.85rem; }
+  .btn-ghost:hover { border-color:#c9a96e; }
+  .btn-red { background:#b91c1c; color:#fff; border-radius:.6rem; padding:.5rem .9rem; font-size:.85rem; font-weight:600; }
+  .navbtn { display:flex; align-items:center; gap:.55rem; width:100%; text-align:left; padding:.55rem .7rem; border-radius:.6rem; font-size:.88rem; color:#d6d3d1; }
+  .navbtn:hover { background:#242424; }
+  .navbtn.active { background:#c9a96e; color:#141414; font-weight:600; }
+  .chip { font-size:.68rem; font-weight:700; padding:.15rem .5rem; border-radius:999px; }
+  ::-webkit-scrollbar { width:8px; height:8px; } ::-webkit-scrollbar-thumb { background:#333; border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] hidden bg-gold text-ink text-sm font-semibold px-4 py-2 rounded-xl shadow-lg"></div>
+
+<script>
+/* ================= ESTADO ================= */
+const STORE_KEY = 'bocabello-admin-v1';
+const SEED_LISTINGS = [{"id": "s1", "name": "Shimpaku Shohin em formação", "speciesId": "shimpaku", "category": "Pré-bonsai", "priceBRL": 590, "ageYears": 6, "heightCm": 18, "pot": "Vaso de treino de cerâmica, 15 cm", "style": "Shohin", "description": "Shimpaku jovem com tronco já com movimento e patamares definidos, pronto para a primeira aramação fina. Folhagem densa e saudável, ideal para quem quer conduzir um shohin desde a formação. Acompanha orientações de cultivo do Studio.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg/960px-Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg", "credit": "Daderot — CC0"}, {"id": "s2", "name": "Shimpaku de exposição", "speciesId": "shimpaku", "category": "Bonsai", "priceBRL": 7900, "ageYears": 22, "heightCm": 42, "pot": "Vaso japonês Tokoname, 32 cm", "style": "Moyogi", "description": "Shimpaku maduro com jin e shari naturais, casca com caráter e folhagem em almofadas bem definidas. Árvore de exposição, com nebari radial e presença marcante. Peça de coleção para cultivadores experientes.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg/960px-Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg", "credit": "Daderot — CC0"}, {"id": "s3", "name": "Pinheiro Negro 'Kotobuki'", "speciesId": "pinheiro-negro", "category": "Bonsai", "priceBRL": 4800, "ageYears": 15, "heightCm": 38, "pot": "Vaso retangular de cerâmica, 30 cm", "style": "Chokkan", "description": "Pinheiro negro de agulhas curtas e vigor equilibrado, com velas pinçadas na estação para brotação traseira. Tronco reto e imponente, clássico do estilo chokkan. Transplante recente em substrato drenante.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s4", "name": "Pinheiro Negro pré-bonsai", "speciesId": "pinheiro-negro", "category": "Pré-bonsai", "priceBRL": 420, "ageYears": 4, "heightCm": 25, "pot": "Vaso de cultivo, 18 cm", "style": "Moyogi", "description": "Muda selecionada com boa base de tronco e raízes saudáveis, pronta para a primeira estruturação. Excelente ponto de partida para aprender o manejo de velas do kuromatsu. Crescimento vigoroso na última estação.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s5", "name": "Ficus Microcarpa com raízes aéreas", "speciesId": "ficus-microcarpa", "category": "Bonsai", "priceBRL": 1450, "ageYears": 9, "heightCm": 35, "pot": "Vaso oval esmaltado, 28 cm", "style": "Banyan", "description": "Ficus com raízes aéreas em desenvolvimento e copa ampla, perfeito para ambientes internos bem iluminados. Espécie generosa, que responde rápido à poda e perdoa descuidos de rega. Ótima primeira árvore formada.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/2023_Bonsai_Ficus_Microcarpa_Bot_Zahr_Praha.jpg/960px-2023_Bonsai_Ficus_Microcarpa_Bot_Zahr_Praha.jpg", "credit": "Mojmir Churavy — CC BY-SA 4.0"}, {"id": "s6", "name": "Jabuticaba frutificando", "speciesId": "jabuticaba", "category": "Bonsai", "priceBRL": 2200, "ageYears": 12, "heightCm": 40, "pot": "Vaso redondo de cerâmica, 30 cm", "style": "Moyogi", "description": "Jabuticaba em idade de produção, que floresce e frutifica no tronco com rega abundante. Casca que se renova em lâminas, típica da espécie, e ramificação fina já estabelecida. Um clássico brasileiro para a bancada.", "status": "Reservado", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Plinia_cauliflora_bonsai.jpg/960px-Plinia_cauliflora_bonsai.jpg", "credit": "Tangopaso — Public domain"}, {"id": "s7", "name": "Azaleia Satsuki em floração", "speciesId": "azaleia", "category": "Bonsai", "priceBRL": 1890, "ageYears": 10, "heightCm": 32, "pot": "Vaso oval de cerâmica, 26 cm", "style": "Moyogi", "description": "Satsuki com floração abundante no fim da primavera e estrutura de galhos bem distribuída. Poda pós-floração já realizada para garantir a próxima florada. Peça de destaque em qualquer coleção.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Rhododendron_indicum_Bonsai.jpg/960px-Rhododendron_indicum_Bonsai.jpg", "credit": "KENPEI — CC BY-SA 3.0"}, {"id": "s8", "name": "Acer Palmatum pré-bonsai", "speciesId": "acer-palmatum", "category": "Pré-bonsai", "priceBRL": 380, "ageYears": 3, "heightCm": 28, "pot": "Vaso de cultivo, 18 cm", "style": "Chokkan", "description": "Acer jovem com tronco em engrossamento e boa brotação lateral, pronto para definir a linha principal. Folhas que avermelham no outono com noites frias. Ideal para praticar desfolha e pinçamento.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Acer_Palmatum_bonsai_2.JPG/960px-Acer_Palmatum_bonsai_2.JPG", "credit": "Jeffrey O. Gustafson — CC BY-SA 3.0"}, {"id": "s9", "name": "Ulmeiro Chinês formado", "speciesId": "ulmeiro", "category": "Bonsai", "priceBRL": 980, "ageYears": 7, "heightCm": 30, "pot": "Vaso retangular de cerâmica, 24 cm", "style": "Moyogi", "description": "Ulmeiro com ramificação fina e folhas pequenas, muito tolerante a podas e ideal para iniciantes que querem resultado rápido. Tolera bem ambientes internos com luz forte. Manutenção simples e recompensadora.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Ulmus_parvifolia_bonsai%2C_Longwood_Gardens_2022.jpg/960px-Ulmus_parvifolia_bonsai%2C_Longwood_Gardens_2022.jpg", "credit": "Shuvaev — CC BY-SA 4.0"}, {"id": "s10", "name": "Portulacaria Afra pré-bonsai", "speciesId": "portulacaria", "category": "Pré-bonsai", "priceBRL": 240, "ageYears": 3, "heightCm": 20, "pot": "Vaso de cultivo, 15 cm", "style": "Shohin", "description": "Portulacaria suculenta de crescimento rápido, perfeita para treinar poda e aramação sem medo. Tronco já com conicidade inicial e folhas carnosas e brilhantes. A porta de entrada mais acessível ao bonsai.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Portulacaria_afra_%28bonsai%29_D220524.jpg/960px-Portulacaria_afra_%28bonsai%29_D220524.jpg", "credit": "Tangopaso — Public domain"}, {"id": "s11", "name": "Oliveira com tronco retorcido", "speciesId": "oliveira", "category": "Bonsai", "priceBRL": 3600, "ageYears": 18, "heightCm": 45, "pot": "Vaso de cerâmica artesanal, 34 cm", "style": "Literati", "description": "Oliveira antiga com tronco retorcido e madeira com caráter mediterrâneo, folhagem prateada no verso. Árvore de presença escultural, que pede sol pleno e rega espaçada. Peça para colecionadores.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Olea_europaea_%27Manzanillo%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Olea_europaea_%27Manzanillo%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s12", "name": "Caliandra em formação", "speciesId": "caliandra", "category": "Pré-bonsai", "priceBRL": 320, "ageYears": 4, "heightCm": 26, "pot": "Vaso de cultivo, 18 cm", "style": "Moyogi", "description": "Caliandra brasileira de flores em pompom rosa, com brotação vigorosa após cada poda. Tronco em formação com boa base para o estilo moyogi. Floresce várias vezes ao ano em clima quente.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Orto_Botanico_di_Napoli_Calliandra_tweedii.jpg/960px-Orto_Botanico_di_Napoli_Calliandra_tweedii.jpg", "credit": "Wolfgang Moroder — CC BY-SA 3.0"}, {"id": "s13", "name": "Primavera (Bougainvillea) florífera", "speciesId": "primavera", "category": "Bonsai", "priceBRL": 1650, "ageYears": 8, "heightCm": 36, "pot": "Vaso oval de cerâmica, 28 cm", "style": "Kengai", "description": "Bougainvillea em semicascata com brácteas coloridas por longos períodos sob sol pleno. Tronco com movimento e casca envelhecida. Uma explosão de cor para varandas ensolaradas.", "status": "Vendido", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Bonsai_--_Bougainvillea_%281461488575%29.jpg/960px-Bonsai_--_Bougainvillea_%281461488575%29.jpg", "credit": "Dinesh Valke from Thane, India — CC BY-SA 2.0"}, {"id": "s14", "name": "Ficus Retusa pré-bonsai", "speciesId": "ficus-retusa", "category": "Pré-bonsai", "priceBRL": 290, "ageYears": 4, "heightCm": 24, "pot": "Vaso de cultivo, 16 cm", "style": "Moyogi", "description": "Ficus retusa com tronco em engrossamento e raízes bem distribuídas, pronto para a primeira poda estrutural. Cresce rápido e aceita bem a aramação. Excelente material de estudo para iniciantes.", "status": "Reservado", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Ficus_retusa_kz02.jpg/960px-Ficus_retusa_kz02.jpg", "credit": "Krzysztof Ziarnek, Kenraiz — CC BY-SA 4.0"}];
+
+const DEMO_USERS = [
+  { id:'u-admin',  name:'Renato Bocabello', email:'renato@studiobocabello.com.br', role:'Admin',  code:'admin123',  desc:'Dono do studio — acesso total' },
+  { id:'u-mestre', name:'Renato (Mestre)',  email:'mestre@studiobocabello.com.br', role:'Mestre', code:'mestre123', desc:'Análises, pareceres, conteúdo e anúncios' },
+  { id:'u-equipe', name:'Guilherme Garzon', email:'guilherme@studiobocabello.com.br', role:'Equipe', code:'equipe123', desc:'Store, calendário e alunos (consulta)' }
+];
+
+const PERMISSIONS = {
+  Admin:  ['overview','analises','store','alunos','conteudo','calendario','usuarios','config'],
+  Mestre: ['overview','analises','store','alunos','conteudo','calendario'],
+  Equipe: ['overview','store','alunos','calendario']
+};
+const SECTION_LABELS = { overview:'Visão geral', analises:'Análises do Mestre', store:'Bocabello Store', alunos:'Alunos', conteudo:'Conteúdo', calendario:'Calendário', usuarios:'Usuários e papéis', config:'Configurações' };
+
+function seedState(){
+  return {
+    listings: JSON.parse(JSON.stringify(SEED_LISTINGS)).map(l => ({...l, published: l.status !== 'Vendido' ? true : true})),
+    requests: [
+      { id:'r1', student:'Carlos M.', plant:'Pinheiro Negro', focus:'Poda', status:'Respondida', createdAt:'2026-12-15', question:'Posso cortar as velas fortes agora ou espero a brotação endurecer?', messages:[{from:'aluno', text:'Posso cortar as velas fortes agora ou espero a brotação endurecer?', at:'2026-12-15'}], parecer:{ text:'Corte as velas fortes já, mantendo as fracas. O vigor do topo está bem acima da base; o corte agora equilibra e estimula brotação traseira.', recs:['Cortar velas fortes antes da abertura das agulhas','Suspender adubação até os novos brotos surgirem','Revisar em 21 dias'], vigor:4 } },
+      { id:'r2', student:'Fernanda L.', plant:'Jabuticabeira', focus:'Saúde', status:'Aguardando análise', createdAt:'2026-12-18', question:'As folhas novas estão amareladas nas bordas. É falta de ferro ou rega demais?', messages:[{from:'aluno', text:'As folhas novas estão amareladas nas bordas. É falta de ferro ou rega demais?', at:'2026-12-18'}], parecer:null },
+      { id:'r3', student:'Roberto S.', plant:'Shimpaku Shohin', focus:'Exposição/Concurso', status:'Em análise', createdAt:'2026-12-17', question:'Quero preparar para o concurso amador. O que priorizar nos próximos 60 dias?', messages:[{from:'aluno', text:'Quero preparar para o concurso amador. O que priorizar nos próximos 60 dias?', at:'2026-12-17'},{from:'mestre', text:'Recebido. Vou montar o plano de preparação com base nas fotos do diário.', at:'2026-12-18'}], parecer:null },
+      { id:'r4', student:'Ana Paula R.', plant:'Ficus Retusa', focus:'Aramação', status:'Aguardando análise', createdAt:'2026-12-19', question:'O arame começou a marcar o galho. Tiro agora ou espero mais uma semana?', messages:[{from:'aluno', text:'O arame começou a marcar o galho. Tiro agora ou espero mais uma semana?', at:'2026-12-19'}], parecer:null },
+      { id:'r5', student:'Carlos M.', plant:'Azaleia Satsuki', focus:'Transplante', status:'Respondida', createdAt:'2026-12-10', question:'Posso transplantar agora, depois da floração?', messages:[{from:'aluno', text:'Posso transplantar agora, depois da floração?', at:'2026-12-10'}], parecer:{ text:'Sim, o pós-floração é a janela ideal para a satsuki. Faça poda leve de raízes e mantenha o torrão úmido nos primeiros 10 dias.', recs:['Transplantar nesta semana','Kanuma pura, granulometria média','Sombra filtrada por 7 dias'], vigor:5 } }
+    ],
+    students: [
+      { id:'a1', name:'Carlos M.', email:'carlos.m@exemplo.com', plan:'Mentoria', xp:1840, lastActivity:'2026-12-19', since:'2025-08' },
+      { id:'a2', name:'Fernanda L.', email:'fernanda.l@exemplo.com', plan:'Trimestral', xp:1265, lastActivity:'2026-12-18', since:'2026-02' },
+      { id:'a3', name:'Roberto S.', email:'roberto.s@exemplo.com', plan:'Mensal', xp:920, lastActivity:'2026-12-17', since:'2026-05' },
+      { id:'a4', name:'Ana Paula R.', email:'anapaula.r@exemplo.com', plan:'Mensal', xp:640, lastActivity:'2026-12-19', since:'2026-09' },
+      { id:'a5', name:'João Pedro T.', email:'joaopedro.t@exemplo.com', plan:'Trimestral', xp:1510, lastActivity:'2026-12-16', since:'2025-11' },
+      { id:'a6', name:'Mariana C.', email:'mariana.c@exemplo.com', plan:'Mensal', xp:380, lastActivity:'2026-12-12', since:'2026-10' },
+      { id:'a7', name:'Felipe D.', email:'felipe.d@exemplo.com', plan:'Mentoria', xp:2210, lastActivity:'2026-12-19', since:'2025-03' },
+      { id:'a8', name:'Beatriz N.', email:'beatriz.n@exemplo.com', plan:'Mensal', xp:210, lastActivity:'2026-12-08', since:'2026-11' }
+    ],
+    lessons: [
+      { id:'l1', title:'Estruturação Primária e Patamares', level:'Iniciante', active:true },
+      { id:'l2', title:'Pinçamento de Velas em Pinheiro Negro', level:'Intermediário', active:true },
+      { id:'l3', title:'Técnicas de Madeira Morta: Jin e Shari', level:'Avançado', active:true },
+      { id:'l4', title:'Escolha de Substrato Drenante', level:'Iniciante', active:true },
+      { id:'l5', title:'Aramação sem Marcar a Casca', level:'Intermediário', active:true },
+      { id:'l6', title:'Calendário Sazonal para São Paulo', level:'Iniciante', active:true },
+      { id:'l7', title:'Diagnóstico de Pragas e Doenças', level:'Intermediário', active:true },
+      { id:'l8', title:'Transplante e Poda de Raízes', level:'Intermediário', active:true },
+      { id:'l9', title:'Leitura e Correção de Nebari', level:'Intermediário', active:true },
+      { id:'l10', title:'Escolha de Vaso e Exposição', level:'Avançado', active:true },
+      { id:'l11', title:'Desfolha Parcial', level:'Avançado', active:true },
+      { id:'l12', title:'Enxertia de Aproximação', level:'Especialista', active:true },
+      { id:'l13', title:'Shohin de Shimpaku para Concurso', level:'Especialista', active:true },
+      { id:'l14', title:'Movimento de Tronco e Aramação Avançada', level:'Especialista', active:false }
+    ],
+    challenges: [
+      { id:'q1', code:'DESAFIO #01', level:'Básico', active:true }, { id:'q2', code:'DESAFIO #02', level:'Básico', active:true },
+      { id:'q3', code:'DESAFIO #03', level:'Intermediário', active:true }, { id:'q4', code:'DESAFIO #04', level:'Intermediário', active:true },
+      { id:'q5', code:'DESAFIO #05', level:'Avançado', active:true }, { id:'q6', code:'DESAFIO #06', level:'Avançado', active:true },
+      { id:'q7', code:'DESAFIO #07', level:'Básico', active:true }, { id:'q8', code:'DESAFIO #08', level:'Intermediário', active:true },
+      { id:'q9', code:'DESAFIO #09', level:'Avançado', active:true }, { id:'q10', code:'DESAFIO #10', level:'Especialista', active:true },
+      { id:'q11', code:'DESAFIO #11', level:'Básico', active:true }, { id:'q12', code:'DESAFIO #12', level:'Intermediário', active:true },
+      { id:'q13', code:'DESAFIO #13', level:'Avançado', active:true }, { id:'q14', code:'DESAFIO #14', level:'Especialista', active:true },
+      { id:'q15', code:'DESAFIO #15', level:'Intermediário', active:true }, { id:'q16', code:'DESAFIO #16', level:'Avançado', active:true },
+      { id:'q17', code:'DESAFIO #17', level:'Especialista', active:true }, { id:'q18', code:'DESAFIO #18', level:'Especialista', active:false }
+    ],
+    calendar: {
+      presencial: { date:'2027-01-03', time:'', place:'', rule:'Primeiro domingo do mês' },
+      contact: { whatsapp:'', instagram:'' }
+    },
+    users: JSON.parse(JSON.stringify(DEMO_USERS)),
+    settings: { studioName:'Studio Bocabello', contactTitle:'Para saber mais, entre em contato.', contactText:'Chame para inscrição, acesso on-line e local das aulas presenciais.' }
+  };
+}
+
+let state = loadState();
+let session = null; // { user } — só em memória (simulação)
+let ui = { section:'overview', selectedRequest:null, editingListing:null, listingFormOpen:false, storeFilter:'Todos', studentDetail:null };
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return seedState();
+    const parsed = JSON.parse(raw);
+    const base = seedState();
+    return { ...base, ...parsed, calendar:{...base.calendar, ...(parsed.calendar||{}), presencial:{...base.calendar.presencial, ...((parsed.calendar||{}).presencial||{})}, contact:{...base.calendar.contact, ...((parsed.calendar||{}).contact||{})}}, settings:{...base.settings, ...(parsed.settings||{})} };
+  } catch(e){ return seedState(); }
+}
+function saveState(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+function can(section){ return session && PERMISSIONS[session.user.role].includes(section); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtBRL(v){ return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'), 2600); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(iso){ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}`; }
+
+/* ================= LOGIN ================= */
+function renderLogin(){
+  document.getElementById('app').innerHTML = `
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+      <div class="text-center mb-6">
+        <div class="text-3xl font-light tracking-wide">B<span class="text-brandred">O</span>CABELLO</div>
+        <p class="text-muted text-sm mt-1">Painel de Gestão do Studio</p>
+        <span class="chip bg-brandred text-white inline-block mt-3">Simulação — dados locais</span>
+      </div>
+      <div class="bg-card border border-line rounded-2xl p-5">
+        <p class="text-sm text-muted mb-4">Escolha um usuário de demonstração e informe o código exibido. Na versão completa, cada pessoa entra com sua conta real.</p>
+        <div class="space-y-3">
+          ${DEMO_USERS.map(u=>`
+          <button onclick="selectLoginUser('${u.id}')" class="w-full text-left bg-card2 border ${ui.loginUserId===u.id?'border-gold':'border-line'} rounded-xl p-3 hover:border-gold transition">
+            <div class="flex items-center justify-between"><span class="font-semibold">${esc(u.name)}</span><span class="chip bg-gold text-ink">${esc(u.role)}</span></div>
+            <p class="text-xs text-muted mt-1">${esc(u.desc)}</p>
+            <p class="text-xs text-gold mt-1">Código de demonstração: <b>${esc(u.code)}</b></p>
+          </button>`).join('')}
+        </div>
+        <label class="block text-xs text-muted mt-4 mb-1">Código de acesso</label>
+        <input id="login-code" class="field" placeholder="Digite o código do usuário escolhido" />
+        <button onclick="doLogin()" class="btn-gold w-full mt-3">Entrar no painel</button>
+        <p id="login-error" class="text-brandred text-xs mt-2 hidden">Código incorreto para o usuário escolhido.</p>
+      </div>
+    </div>
+  </div>`;
+}
+function selectLoginUser(id){ ui.loginUserId=id; renderLogin(); }
+function doLogin(){
+  const u = DEMO_USERS.find(x=>x.id===ui.loginUserId) || DEMO_USERS[0];
+  const code = document.getElementById('login-code').value.trim();
+  if (code !== u.code){ document.getElementById('login-error').classList.remove('hidden'); return; }
+  session = { user: u }; ui.section='overview'; renderApp();
+}
+function doLogout(){ session=null; ui.selectedRequest=null; renderLogin(); }
+
+/* ================= SHELL ================= */
+function renderApp(){
+  if (!session) return renderLogin();
+  if (!can(ui.section)) ui.section = PERMISSIONS[session.user.role][0];
+  const nav = Object.keys(SECTION_LABELS).filter(s=>can(s));
+  const pending = state.requests.filter(r=>r.status!=='Respondida').length;
+  document.getElementById('app').innerHTML = `
+  <div class="min-h-screen flex">
+    <aside class="w-60 shrink-0 border-r border-line bg-card p-4 hidden md:flex md:flex-col">
+      <div class="mb-1"><span class="text-xl font-light tracking-wide">B<span class="text-brandred">O</span>CABELLO</span></div>
+      <p class="text-xs text-muted mb-2">Painel de Gestão</p>
+      <span class="chip bg-brandred text-white self-start mb-4">Simulação — dados locais</span>
+      <nav class="space-y-1 flex-1">
+        ${nav.map(s=>`<button class="navbtn ${ui.section===s?'active':''}" onclick="goSection('${s}')">${SECTION_LABELS[s]}${s==='analises'&&pending?` <span class="chip bg-brandred text-white ml-auto">${pending}</span>`:''}</button>`).join('')}
+      </nav>
+      <div class="border-t border-line pt-3 mt-3">
+        <p class="text-sm font-semibold">${esc(session.user.name)}</p>
+        <p class="text-xs text-muted">${esc(session.user.role)} · ${esc(session.user.email)}</p>
+        <button onclick="doLogout()" class="btn-ghost w-full mt-2">Sair</button>
+      </div>
+    </aside>
+    <main class="flex-1 min-w-0">
+      <header class="md:hidden sticky top-0 bg-ink/95 backdrop-blur border-b border-line p-3 flex items-center gap-2 overflow-x-auto">
+        ${nav.map(s=>`<button class="chip ${ui.section===s?'bg-gold text-ink':'bg-card2 text-cream border border-line'} whitespace-nowrap px-3 py-1.5" onclick="goSection('${s}')">${SECTION_LABELS[s]}</button>`).join('')}
+        <button class="chip bg-card2 border border-line whitespace-nowrap px-3 py-1.5" onclick="doLogout()">Sair</button>
+      </header>
+      <div class="p-4 md:p-6 max-w-6xl mx-auto" id="section-root"></div>
+    </main>
+  </div>`;
+  renderSection();
+}
+function goSection(s){ if(!can(s)){ toast('Seu papel não tem acesso a esta seção.'); return; } ui.section=s; renderApp(); }
+function renderSection(){
+  const root = document.getElementById('section-root'); if(!root) return;
+  const map = { overview:renderOverview, analises:renderAnalises, store:renderStore, alunos:renderAlunos, conteudo:renderConteudo, calendario:renderCalendario, usuarios:renderUsuarios, config:renderConfig };
+  root.innerHTML = map[ui.section]();
+}
+function sectionTitle(t, sub){ return `<div class="mb-4"><h1 class="text-xl font-semibold">${t}</h1>${sub?`<p class="text-sm text-muted">${sub}</p>`:''}</div>`; }
+function statusChip(st){
+  const colors = { 'Disponível':'bg-gold text-ink', 'Reservado':'bg-[#3a3a3a] text-cream', 'Vendido':'bg-brandred text-white',
+    'Aguardando análise':'bg-brandred text-white', 'Em análise':'bg-gold text-ink', 'Respondida':'bg-[#2f5233] text-[#b7e4c7]' };
+  return `<span class="chip ${colors[st]||'bg-card2 text-cream'}">${esc(st)}</span>`;
+}
+
+/* ================= VISÃO GERAL ================= */
+function nextWednesdays(n){
+  const out=[]; const d=new Date(); d.setHours(0,0,0,0);
+  while(out.length<n){ d.setDate(d.getDate()+1); if(d.getDay()===3) out.push(new Date(d)); }
+  return out;
+}
+function renderOverview(){
+  const pending = state.requests.filter(r=>r.status!=='Respondida').length;
+  const avail = state.listings.filter(l=>l.published && l.status==='Disponível').length;
+  const pres = state.calendar.presencial;
+  const cards = [
+    ['Alunos ativos', state.students.length, 'alunos'],
+    ['Solicitações pendentes', pending, 'analises'],
+    ['Anúncios disponíveis', avail, 'store'],
+    ['Próxima presencial', fmtDate(pres.date), 'calendario']
+  ];
+  return `${sectionTitle('Visão geral', `Bem-vindo, ${esc(session.user.name)} (${esc(session.user.role)}).`)}
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    ${cards.map(([label,val,sec])=>`<button onclick="goSection('${sec}')" class="bg-card border border-line rounded-2xl p-4 text-left hover:border-gold transition"><p class="text-xs text-muted">${label}</p><p class="text-2xl font-semibold mt-1">${val}</p></button>`).join('')}
+  </div>
+  <div class="grid md:grid-cols-2 gap-3">
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-2">Próximas quartas-feiras</h2>
+      ${nextWednesdays(3).map(d=>`<div class="flex justify-between text-sm py-1.5 border-b border-line last:border-0"><span>${d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}</span><span class="text-muted">Live 17:00–17:30 · Aula 18:00</span></div>`).join('')}
+      <p class="text-xs text-muted mt-2">Presencial: ${fmtDate(pres.date)}${pres.time?` às ${esc(pres.time)}`:''}${pres.place?` · ${esc(pres.place)}`:' · horário e local a confirmar'}</p>
+    </div>
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-2">Solicitações recentes</h2>
+      ${state.requests.slice(0,4).map(r=>`<button onclick="openRequest('${r.id}')" class="w-full flex items-center justify-between text-sm py-1.5 border-b border-line last:border-0 text-left"><span>${esc(r.student)} · ${esc(r.plant)} <span class="text-muted">(${esc(r.focus)})</span></span>${statusChip(r.status)}</button>`).join('')}
+    </div>
+  </div>
+  <div class="bg-card border border-line rounded-2xl p-4 mt-3">
+    <h2 class="font-semibold mb-1">Dados do painel</h2>
+    <p class="text-sm text-muted mb-3">Exporte o JSON no formato que o app consome (anúncios, calendário e contato) ou importe um backup anterior.</p>
+    <div class="flex flex-wrap gap-2">
+      <button class="btn-gold" onclick="exportData()">Exportar JSON do app</button>
+      <label class="btn-ghost cursor-pointer">Importar JSON<input type="file" accept="application/json" class="hidden" onchange="importData(event)" /></label>
+      <button class="btn-ghost" onclick="resetData()">Restaurar dados de demonstração</button>
+    </div>
+  </div>`;
+}
+
+/* ================= ANÁLISES ================= */
+function renderAnalises(){
+  if (ui.selectedRequest) return renderRequestDetail();
+  return `${sectionTitle('Análises do Mestre', 'Solicitações dos alunos pelo app. Toque para abrir, responder e publicar o parecer.')}
+  <div class="space-y-2">
+  ${state.requests.map(r=>`
+    <button onclick="openRequest('${r.id}')" class="w-full bg-card border border-line rounded-2xl p-4 text-left hover:border-gold transition">
+      <div class="flex flex-wrap items-center gap-2 justify-between">
+        <span class="font-semibold">${esc(r.student)} · ${esc(r.plant)}</span>${statusChip(r.status)}
+      </div>
+      <p class="text-sm text-muted mt-1">Foco: ${esc(r.focus)} · ${fmtDate(r.createdAt)}</p>
+      <p class="text-sm mt-1 line-clamp-2">${esc(r.question)}</p>
+    </button>`).join('')}
+  </div>`;
+}
+function openRequest(id){ ui.selectedRequest=id; ui.section='analises'; renderApp(); }
+function renderRequestDetail(){
+  const r = state.requests.find(x=>x.id===ui.selectedRequest);
+  if(!r){ ui.selectedRequest=null; return renderAnalises(); }
+  const p = r.parecer || { text:'', recs:[], vigor:0 };
+  return `<button class="btn-ghost mb-3" onclick="ui.selectedRequest=null;renderApp()">← Voltar</button>
+  ${sectionTitle(`${esc(r.student)} · ${esc(r.plant)}`, `Foco: ${esc(r.focus)} · solicitada em ${fmtDate(r.createdAt)}`)}
+  <div class="flex gap-2 mb-4 flex-wrap">${statusChip(r.status)}
+    <button class="btn-ghost" onclick="setRequestStatus('${r.id}','Em análise')">Iniciar análise</button>
+    <button class="btn-ghost" onclick="setRequestStatus('${r.id}','Aguardando análise')">Voltar para aguardando</button>
+  </div>
+  <div class="grid lg:grid-cols-2 gap-3">
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-3">Conversa</h2>
+      <div class="space-y-2 mb-3">
+        ${r.messages.map(m=>`<div class="${m.from==='mestre'?'text-right':''}"><span class="chip ${m.from==='mestre'?'bg-gold text-ink':'bg-card2 text-cream border border-line'}">${m.from==='mestre'?'🎓 Mestre':'🌱 Aluno'}</span><p class="text-sm mt-1">${esc(m.text)}</p><p class="text-[11px] text-muted">${fmtDate(m.at)}</p></div>`).join('')}
+      </div>
+      <textarea id="req-comment" class="field" rows="2" placeholder="Comentar como mestre..."></textarea>
+      <button class="btn-ghost mt-2" onclick="addMasterComment('${r.id}')">Enviar comentário</button>
+    </div>
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-3">Parecer do Mestre</h2>
+      <label class="text-xs text-muted">Análise</label>
+      <textarea id="parecer-text" class="field mt-1" rows="4" placeholder="Escreva a análise da planta...">${esc(p.text)}</textarea>
+      <label class="text-xs text-muted block mt-3">Recomendações (uma por linha)</label>
+      <textarea id="parecer-recs" class="field mt-1" rows="3" placeholder="Ex.: Cortar velas fortes nesta semana">${esc((p.recs||[]).join('\n'))}</textarea>
+      <label class="text-xs text-muted block mt-3">Vigor (1–5)</label>
+      <select id="parecer-vigor" class="field mt-1">${[0,1,2,3,4,5].map(v=>`<option value="${v}" ${p.vigor===v?'selected':''}>${v===0?'Sem avaliação':'★'.repeat(v)+' ('+v+')'}</option>`).join('')}</select>
+      <button class="btn-gold w-full mt-3" onclick="publishParecer('${r.id}')">Publicar parecer e marcar como respondida</button>
+      ${r.parecer?'<p class="text-xs text-muted mt-2">Parecer já publicado — publicar de novo atualiza o texto.</p>':''}
+    </div>
+  </div>`;
+}
+function setRequestStatus(id, st){ const r=state.requests.find(x=>x.id===id); if(r){ r.status=st; saveState(); renderApp(); toast('Status atualizado: '+st); } }
+function addMasterComment(id){
+  const el=document.getElementById('req-comment'); const text=el.value.trim(); if(!text){ toast('Escreva um comentário.'); return; }
+  const r=state.requests.find(x=>x.id===id); r.messages.push({from:'mestre', text, at:todayISO()}); saveState(); renderApp(); toast('Comentário enviado.');
+}
+function publishParecer(id){
+  const text=document.getElementById('parecer-text').value.trim();
+  if(!text){ toast('Escreva a análise antes de publicar.'); return; }
+  const recs=document.getElementById('parecer-recs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const vigor=Number(document.getElementById('parecer-vigor').value);
+  const r=state.requests.find(x=>x.id===id);
+  r.parecer={ text, recs, vigor }; r.status='Respondida';
+  r.messages.push({from:'mestre', text:'Parecer publicado. Veja a análise e as recomendações.', at:todayISO()});
+  saveState(); renderApp(); toast('Parecer publicado.');
+}
+
+/* ================= STORE ================= */
+const SPECIES_OPTIONS = ['shimpaku','pinheiro-negro','pinheiro-vermelho','ficus-retusa','ficus-microcarpa','jabuticaba','azaleia-satsuki','acer-palmatum','ulmeiro-chines','portulacaria-afra','oliveira','caliandra','primavera','carmona','serissa','pitanga','roma','tamarindo','ipe','podocarpo'];
+function renderStore(){
+  const cats=['Todos','Pré-bonsai','Bonsai'];
+  const list = state.listings.filter(l=> ui.storeFilter==='Todos' || l.category===ui.storeFilter);
+  return `${sectionTitle('Bocabello Store', 'Anúncios que aparecem no app. Publicados ficam visíveis na vitrine.')}
+  <div class="flex flex-wrap gap-2 mb-3">
+    ${cats.map(c=>`<button class="chip px-3 py-1.5 ${ui.storeFilter===c?'bg-gold text-ink':'bg-card2 border border-line'}" onclick="ui.storeFilter='${c}';renderApp()">${c}</button>`).join('')}
+    <button class="btn-gold ml-auto" onclick="openListingForm()">+ Novo anúncio</button>
+  </div>
+  ${ui.listingFormOpen ? listingFormHTML() : ''}
+  <div class="grid md:grid-cols-2 gap-3">
+  ${list.map(l=>`
+    <div class="bg-card border border-line rounded-2xl overflow-hidden ${l.published?'':'opacity-60'}">
+      ${l.image?`<img src="${esc(l.image)}" alt="${esc(l.name)}" class="w-full h-36 object-cover" loading="lazy" onerror="this.style.display='none'">`:''}
+      <div class="p-4">
+        <div class="flex items-start justify-between gap-2"><h3 class="font-semibold">${esc(l.name)}</h3>${statusChip(l.status)}</div>
+        <p class="text-sm text-muted">${esc(l.category)} · ${esc(l.style)} · ${l.ageYears} anos · ${l.heightCm} cm</p>
+        <p class="text-lg font-semibold text-gold mt-1">${fmtBRL(l.priceBRL)} ${l.featured?'<span class="chip bg-gold text-ink">Destaque</span>':''} ${l.published?'':'<span class="chip bg-brandred text-white">Despublicado</span>'}</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button class="btn-ghost" onclick="openListingForm('${l.id}')">Editar</button>
+          <button class="btn-ghost" onclick="togglePublish('${l.id}')">${l.published?'Despublicar':'Publicar'}</button>
+          <button class="btn-ghost" onclick="toggleFeatured('${l.id}')">${l.featured?'Remover destaque':'Destacar'}</button>
+          <button class="btn-red" onclick="deleteListing('${l.id}')">Excluir</button>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+function listingFormHTML(){
+  const l = ui.editingListing ? state.listings.find(x=>x.id===ui.editingListing) : null;
+  const v = l || { name:'', speciesId:'shimpaku', category:'Pré-bonsai', priceBRL:'', ageYears:'', heightCm:'', pot:'', style:'', description:'', status:'Disponível', featured:false, image:'', credit:'' };
+  return `<form class="bg-card border border-gold rounded-2xl p-4 mb-4" onsubmit="return saveListing(event)">
+    <h2 class="font-semibold mb-3">${l?'Editar anúncio':'Novo anúncio'}</h2>
+    <div class="grid md:grid-cols-2 gap-3">
+      <div><label class="text-xs text-muted">Nome *</label><input id="lf-name" class="field mt-1" value="${esc(v.name)}" required /></div>
+      <div><label class="text-xs text-muted">Espécie (id do guia) *</label><select id="lf-species" class="field mt-1">${SPECIES_OPTIONS.map(s=>`<option ${v.speciesId===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div><label class="text-xs text-muted">Categoria *</label><select id="lf-category" class="field mt-1">${['Pré-bonsai','Bonsai'].map(c=>`<option ${v.category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div><label class="text-xs text-muted">Preço (R$) *</label><input id="lf-price" type="number" min="1" class="field mt-1" value="${esc(v.priceBRL)}" required /></div>
+      <div><label class="text-xs text-muted">Idade (anos)</label><input id="lf-age" type="number" min="0" class="field mt-1" value="${esc(v.ageYears)}" /></div>
+      <div><label class="text-xs text-muted">Altura (cm)</label><input id="lf-height" type="number" min="0" class="field mt-1" value="${esc(v.heightCm)}" /></div>
+      <div><label class="text-xs text-muted">Vaso</label><input id="lf-pot" class="field mt-1" value="${esc(v.pot)}" /></div>
+      <div><label class="text-xs text-muted">Estilo</label><input id="lf-style" class="field mt-1" value="${esc(v.style)}" placeholder="Moyogi, Shohin, Kengai..." /></div>
+      <div><label class="text-xs text-muted">Status</label><select id="lf-status" class="field mt-1">${['Disponível','Reservado','Vendido'].map(s=>`<option ${v.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div><label class="text-xs text-muted">Foto (URL)</label><input id="lf-image" class="field mt-1" value="${esc(v.image)}" placeholder="https://..." /></div>
+      <div><label class="text-xs text-muted">Crédito da foto</label><input id="lf-credit" class="field mt-1" value="${esc(v.credit||'')}" /></div>
+      <label class="flex items-center gap-2 text-sm mt-5"><input id="lf-featured" type="checkbox" ${v.featured?'checked':''} /> Destaque na vitrine</label>
+    </div>
+    <label class="text-xs text-muted block mt-3">Descrição</label>
+    <textarea id="lf-desc" class="field mt-1" rows="3">${esc(v.description)}</textarea>
+    <div class="flex gap-2 mt-3">
+      <button type="submit" class="btn-gold">${l?'Salvar alterações':'Criar anúncio'}</button>
+      <button type="button" class="btn-ghost" onclick="ui.listingFormOpen=false;ui.editingListing=null;renderApp()">Cancelar</button>
+    </div>
+  </form>`;
+}
+function openListingForm(id){ ui.editingListing=id||null; ui.listingFormOpen=true; renderApp(); }
+function saveListing(ev){
+  ev.preventDefault();
+  const name=document.getElementById('lf-name').value.trim();
+  const price=Number(document.getElementById('lf-price').value);
+  if(!name || !(price>0)){ toast('Preencha nome e um preço válido.'); return false; }
+  const data = { name, speciesId:document.getElementById('lf-species').value, category:document.getElementById('lf-category').value,
+    priceBRL:price, ageYears:Number(document.getElementById('lf-age').value)||0, heightCm:Number(document.getElementById('lf-height').value)||0,
+    pot:document.getElementById('lf-pot').value.trim(), style:document.getElementById('lf-style').value.trim(),
+    status:document.getElementById('lf-status').value, image:document.getElementById('lf-image').value.trim(),
+    credit:document.getElementById('lf-credit').value.trim(), featured:document.getElementById('lf-featured').checked,
+    description:document.getElementById('lf-desc').value.trim() };
+  if (ui.editingListing){ const l=state.listings.find(x=>x.id===ui.editingListing); Object.assign(l, data); toast('Anúncio atualizado.'); }
+  else { state.listings.unshift({ id:'s'+Date.now(), published:true, ...data }); toast('Anúncio criado e publicado.'); }
+  ui.listingFormOpen=false; ui.editingListing=null; saveState(); renderApp(); return false;
+}
+function togglePublish(id){ const l=state.listings.find(x=>x.id===id); l.published=!l.published; saveState(); renderApp(); toast(l.published?'Anúncio publicado.':'Anúncio despublicado.'); }
+function toggleFeatured(id){ const l=state.listings.find(x=>x.id===id); l.featured=!l.featured; saveState(); renderApp(); }
+function deleteListing(id){ if(!confirm('Excluir este anúncio?')) return; state.listings=state.listings.filter(x=>x.id!==id); saveState(); renderApp(); toast('Anúncio excluído.'); }
+
+/* ================= ALUNOS ================= */
+function renderAlunos(){
+  if (ui.studentDetail){
+    const a=state.students.find(x=>x.id===ui.studentDetail);
+    if(a){
+      const reqs=state.requests.filter(r=>r.student===a.name);
+      return `<button class="btn-ghost mb-3" onclick="ui.studentDetail=null;renderApp()">← Voltar</button>
+      ${sectionTitle(esc(a.name), `${esc(a.plan)} · desde ${esc(a.since)}`)}
+      <div class="bg-card border border-line rounded-2xl p-4 mb-3">
+        <p class="text-sm">E-mail: ${esc(a.email)}</p><p class="text-sm">XP no app: <b>${a.xp}</b></p><p class="text-sm">Última atividade: ${fmtDate(a.lastActivity)}</p>
+      </div>
+      <h2 class="font-semibold mb-2">Solicitações de análise</h2>
+      ${reqs.length? reqs.map(r=>`<button onclick="openRequest('${r.id}')" class="w-full bg-card border border-line rounded-2xl p-3 mb-2 text-left flex justify-between"><span>${esc(r.plant)} · ${esc(r.focus)}</span>${statusChip(r.status)}</button>`).join('') : '<p class="text-sm text-muted">Nenhuma solicitação ainda.</p>'}`;
+    }
+  }
+  return `${sectionTitle('Alunos', 'Quem usa o app Studio Bocabello. Toque para ver o detalhe.')}
+  <div class="grid md:grid-cols-2 gap-3">
+  ${state.students.map(a=>`
+    <button onclick="ui.studentDetail='${a.id}';renderApp()" class="bg-card border border-line rounded-2xl p-4 text-left hover:border-gold transition">
+      <div class="flex justify-between"><span class="font-semibold">${esc(a.name)}</span><span class="chip bg-gold text-ink">${esc(a.plan)}</span></div>
+      <p class="text-sm text-muted mt-1">${esc(a.email)}</p>
+      <p class="text-sm mt-1">XP ${a.xp} · última atividade ${fmtDate(a.lastActivity)}</p>
+    </button>`).join('')}
+  </div>`;
+}
+
+/* ================= CONTEÚDO ================= */
+function renderConteudo(){
+  const byLevel = {};
+  state.challenges.forEach(c=>{ byLevel[c.level]=(byLevel[c.level]||0)+1; });
+  return `${sectionTitle('Conteúdo', 'Aulas e desafios que aparecem no app. Ative ou desative sem apagar.')}
+  <div class="grid lg:grid-cols-2 gap-3">
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-2">Aulas (${state.lessons.filter(l=>l.active).length} ativas de ${state.lessons.length})</h2>
+      ${state.lessons.map(l=>`<div class="flex items-center justify-between gap-2 py-2 border-b border-line last:border-0"><div><p class="text-sm font-medium">${esc(l.title)}</p><p class="text-xs text-muted">${esc(l.level)}</p></div><button class="chip ${l.active?'bg-gold text-ink':'bg-card2 border border-line'}" onclick="toggleLesson('${l.id}')">${l.active?'Ativa':'Inativa'}</button></div>`).join('')}
+      <form class="mt-4 border-t border-line pt-3" onsubmit="return addLesson(event)">
+        <h3 class="text-sm font-semibold mb-2">Nova aula (rascunho)</h3>
+        <input id="nl-title" class="field" placeholder="Título da aula" required />
+        <div class="flex gap-2 mt-2">
+          <select id="nl-level" class="field">${['Iniciante','Intermediário','Avançado','Especialista'].map(x=>`<option>${x}</option>`).join('')}</select>
+          <button class="btn-gold shrink-0" type="submit">Adicionar</button>
+        </div>
+        <input id="nl-summary" class="field mt-2" placeholder="Resumo curto" />
+        <p class="text-xs text-muted mt-2">Edição completa de passos e quiz: em breve nesta simulação.</p>
+      </form>
+    </div>
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-2">Desafios (${state.challenges.filter(c=>c.active).length} ativos de ${state.challenges.length})</h2>
+      <p class="text-sm text-muted mb-2">${Object.entries(byLevel).map(([k,v])=>`${k}: ${v}`).join(' · ')}</p>
+      ${state.challenges.map(c=>`<div class="flex items-center justify-between gap-2 py-2 border-b border-line last:border-0"><div><p class="text-sm font-medium">${esc(c.code)}</p><p class="text-xs text-muted">${esc(c.level)}</p></div><button class="chip ${c.active?'bg-gold text-ink':'bg-card2 border border-line'}" onclick="toggleChallenge('${c.id}')">${c.active?'Ativo':'Inativo'}</button></div>`).join('')}
+    </div>
+  </div>`;
+}
+function toggleLesson(id){ const l=state.lessons.find(x=>x.id===id); l.active=!l.active; saveState(); renderApp(); }
+function toggleChallenge(id){ const c=state.challenges.find(x=>x.id===id); c.active=!c.active; saveState(); renderApp(); }
+function addLesson(ev){
+  ev.preventDefault();
+  const title=document.getElementById('nl-title').value.trim(); if(!title) return false;
+  state.lessons.push({ id:'l'+Date.now(), title, level:document.getElementById('nl-level').value, active:false, summary:document.getElementById('nl-summary').value.trim() });
+  saveState(); renderApp(); toast('Aula criada como rascunho (inativa).'); return false;
+}
+
+/* ================= CALENDÁRIO ================= */
+function renderCalendario(){
+  const p=state.calendar.presencial, c=state.calendar.contact;
+  return `${sectionTitle('Calendário', 'Estes campos alimentam o calendário e o cartão de contato do app.')}
+  <div class="grid lg:grid-cols-2 gap-3">
+    <div class="bg-card border border-line rounded-2xl p-4">
+      <h2 class="font-semibold mb-2">Aulas on-line (quartas)</h2>
+      ${nextWednesdays(4).map(d=>`<div class="flex justify-between text-sm py-1.5 border-b border-line last:border-0"><span>${d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</span><span class="text-muted">Live 17:00–17:30 · Aula 18:00</span></div>`).join('')}
+      <p class="text-xs text-muted mt-2">Horário fixo semanal, igual ao app.</p>
+    </div>
+    <form class="bg-card border border-line rounded-2xl p-4" onsubmit="return saveCalendar(event)">
+      <h2 class="font-semibold mb-3">Aula presencial mensal</h2>
+      <label class="text-xs text-muted">Data</label><input id="cal-date" type="date" class="field mt-1" value="${esc(p.date)}" />
+      <label class="text-xs text-muted block mt-3">Horário</label><input id="cal-time" class="field mt-1" placeholder="Ex.: 09:00–12:00" value="${esc(p.time)}" />
+      <label class="text-xs text-muted block mt-3">Local</label><input id="cal-place" class="field mt-1" placeholder="Ex.: Studio Bocabello — São Paulo" value="${esc(p.place)}" />
+      <label class="text-xs text-muted block mt-3">Regra</label><input id="cal-rule" class="field mt-1" value="${esc(p.rule)}" />
+      <h2 class="font-semibold mt-5 mb-3">Canal de contato</h2>
+      <label class="text-xs text-muted">WhatsApp</label><input id="cal-whats" class="field mt-1" placeholder="(11) 9..." value="${esc(c.whatsapp)}" />
+      <label class="text-xs text-muted block mt-3">Instagram</label><input id="cal-insta" class="field mt-1" placeholder="@studiobocabello" value="${esc(c.instagram)}" />
+      <button class="btn-gold w-full mt-4" type="submit">Salvar calendário e contato</button>
+    </form>
+  </div>`;
+}
+function saveCalendar(ev){
+  ev.preventDefault();
+  state.calendar.presencial={ date:document.getElementById('cal-date').value, time:document.getElementById('cal-time').value.trim(), place:document.getElementById('cal-place').value.trim(), rule:document.getElementById('cal-rule').value.trim() };
+  state.calendar.contact={ whatsapp:document.getElementById('cal-whats').value.trim(), instagram:document.getElementById('cal-insta').value.trim() };
+  saveState(); renderApp(); toast('Calendário e contato salvos.'); return false;
+}
+
+/* ================= USUÁRIOS ================= */
+function renderUsuarios(){
+  return `${sectionTitle('Usuários e papéis', 'Somente o Admin gerencia quem acessa o painel e com qual papel.')}
+  <div class="bg-card border border-line rounded-2xl p-4 mb-3">
+    ${state.users.map(u=>`
+    <div class="flex flex-wrap items-center gap-2 py-2.5 border-b border-line last:border-0">
+      <div class="flex-1 min-w-[180px]"><p class="text-sm font-medium">${esc(u.name)}</p><p class="text-xs text-muted">${esc(u.email)}</p></div>
+      <select class="field !w-auto" onchange="changeRole('${u.id}', this.value)">${['Admin','Mestre','Equipe'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>
+      <span class="chip bg-card2 border border-line">${(PERMISSIONS[u.role]||[]).length} seções</span>
+    </div>`).join('')}
+  </div>
+  <form class="bg-card border border-line rounded-2xl p-4" onsubmit="return inviteUser(event)">
+    <h2 class="font-semibold mb-3">Convidar para a equipe (simulado)</h2>
+    <div class="grid md:grid-cols-3 gap-2">
+      <input id="inv-name" class="field" placeholder="Nome" required />
+      <input id="inv-email" type="email" class="field" placeholder="E-mail" required />
+      <select id="inv-role" class="field">${['Equipe','Mestre','Admin'].map(r=>`<option>${r}</option>`).join('')}</select>
+    </div>
+    <button class="btn-gold mt-3" type="submit">Enviar convite</button>
+    <p class="text-xs text-muted mt-2">Na versão completa, o convite chega por e-mail e a pessoa cria a própria senha.</p>
+  </form>
+  <div class="bg-card border border-line rounded-2xl p-4 mt-3">
+    <h2 class="font-semibold mb-2">O que cada papel pode fazer</h2>
+    <ul class="text-sm text-muted space-y-1">
+      <li><b class="text-cream">Admin</b> — tudo, incluindo usuários, papéis e configurações.</li>
+      <li><b class="text-cream">Mestre</b> — análises e pareceres, conteúdo (aulas/desafios), anúncios, alunos e calendário.</li>
+      <li><b class="text-cream">Equipe</b> — anúncios da Store, calendário e consulta de alunos.</li>
+      <li><b class="text-cream">Aluno</b> — usa o app; não acessa este painel.</li>
+    </ul>
+  </div>`;
+}
+function changeRole(id, role){ const u=state.users.find(x=>x.id===id); if(u){ u.role=role; saveState(); renderApp(); toast(`Papel de ${u.name} agora é ${role}.`); } }
+function inviteUser(ev){
+  ev.preventDefault();
+  const name=document.getElementById('inv-name').value.trim(), email=document.getElementById('inv-email').value.trim(), role=document.getElementById('inv-role').value;
+  state.users.push({ id:'u'+Date.now(), name, email, role, code:'', desc:'Convidado (simulado)' });
+  saveState(); renderApp(); toast('Convite simulado enviado para '+email); return false;
+}
+
+/* ================= CONFIGURAÇÕES ================= */
+function renderConfig(){
+  const s=state.settings;
+  return `${sectionTitle('Configurações', 'Textos e identidade exibidos no app.')}
+  <form class="bg-card border border-line rounded-2xl p-4" onsubmit="return saveSettings(event)">
+    <label class="text-xs text-muted">Nome do studio</label><input id="cfg-name" class="field mt-1" value="${esc(s.studioName)}" />
+    <label class="text-xs text-muted block mt-3">Título do cartão de contato</label><input id="cfg-title" class="field mt-1" value="${esc(s.contactTitle)}" />
+    <label class="text-xs text-muted block mt-3">Texto do cartão de contato</label><textarea id="cfg-text" class="field mt-1" rows="2">${esc(s.contactText)}</textarea>
+    <button class="btn-gold mt-4" type="submit">Salvar configurações</button>
+  </form>
+  <div class="bg-card border border-line rounded-2xl p-4 mt-3">
+    <h2 class="font-semibold mb-1">Dados</h2>
+    <p class="text-sm text-muted mb-3">Exporte o JSON que o app consome ou restaure a demonstração.</p>
+    <div class="flex flex-wrap gap-2">
+      <button class="btn-gold" onclick="exportData()">Exportar JSON do app</button>
+      <label class="btn-ghost cursor-pointer">Importar JSON<input type="file" accept="application/json" class="hidden" onchange="importData(event)" /></label>
+      <button class="btn-red" onclick="resetData()">Restaurar demonstração</button>
+    </div>
+  </div>`;
+}
+function saveSettings(ev){
+  ev.preventDefault();
+  state.settings={ studioName:document.getElementById('cfg-name').value.trim(), contactTitle:document.getElementById('cfg-title').value.trim(), contactText:document.getElementById('cfg-text').value.trim() };
+  saveState(); renderApp(); toast('Configurações salvas.'); return false;
+}
+
+/* ================= EXPORT / IMPORT ================= */
+function appExportPayload(){
+  return {
+    app:'studiobocabello', version:1, exportedAt:new Date().toISOString(),
+    store:'Bocabello Store',
+    listings: state.listings.filter(l=>l.published).map(({published, ...rest})=>rest),
+    calendar: { presencial: state.calendar.presencial, weeklyOnline:{ weekday:'quarta-feira', live:'17:00–17:30', class:'18:00' } },
+    contact: { ...state.calendar.contact, title: state.settings.contactTitle, text: state.settings.contactText },
+    settings: state.settings,
+    _adminState: state
+  };
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(appExportPayload(), null, 2)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`bocabello-gestao-${todayISO()}.json`; a.click(); URL.revokeObjectURL(a.href);
+  toast('JSON exportado.');
+}
+function importData(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      const incoming = data._adminState || data;
+      if(!incoming || !Array.isArray(incoming.listings) || !Array.isArray(incoming.requests)) throw new Error('formato');
+      if(!confirm('Importar este JSON e substituir os dados atuais do painel?')) return;
+      const base=seedState();
+      state={ ...base, ...incoming, calendar:{...base.calendar, ...(incoming.calendar||{})}, settings:{...base.settings, ...(incoming.settings||{})} };
+      saveState(); renderApp(); toast('Dados importados.');
+    }catch(e){ toast('Arquivo inválido — nada foi alterado.'); }
+  };
+  reader.readAsText(file); ev.target.value='';
+}
+function resetData(){ if(!confirm('Restaurar todos os dados de demonstração? Suas alterações serão perdidas.')) return; state=seedState(); saveState(); ui.selectedRequest=null; renderApp(); toast('Demonstração restaurada.'); }
+
+/* ================= BOOT ================= */
+renderLogin();
+</script>
+</body>
+</html>
