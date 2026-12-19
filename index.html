@@ -245,10 +245,20 @@ function renderOverview(){
     <h2 class="font-semibold mb-1">Dados do painel</h2>
     <p class="text-sm text-muted mb-3">Exporte o JSON no formato que o app consome (anúncios, calendário e contato) ou importe um backup anterior.</p>
     <div class="flex flex-wrap gap-2">
-      <button class="btn-gold" onclick="exportData()">Exportar JSON do app</button>
+      <button class="btn-gold" onclick="publishForApp()">Publicar para o app</button>
+      <button class="btn-ghost" onclick="exportData()">Exportar JSON do app</button>
       <label class="btn-ghost cursor-pointer">Importar JSON<input type="file" accept="application/json" class="hidden" onchange="importData(event)" /></label>
       <button class="btn-ghost" onclick="resetData()">Restaurar dados de demonstração</button>
     </div>
+  </div>
+  <div class="bg-card border border-gold/40 rounded-2xl p-4 mt-3">
+    <h2 class="font-semibold mb-1">Como publicar no app</h2>
+    <ol class="text-sm text-muted space-y-1 list-decimal list-inside">
+      <li>Edite os anúncios, o calendário e o contato aqui no painel.</li>
+      <li>Toque em <b class="text-cream">Publicar para o app</b> — o arquivo <b class="text-cream">studio-data.json</b> é baixado.</li>
+      <li>Envie esse arquivo para ser colocado no repositório do app (mesma pasta do index.html). Na versão completa, esta etapa será automática via backend.</li>
+      <li>Na próxima abertura, o app mostra os dados novos com o selo “Dados atualizados pelo Studio”.</li>
+    </ol>
   </div>`;
 }
 
@@ -324,7 +334,7 @@ function renderStore(){
   return `${sectionTitle('Bocabello Store', 'Anúncios que aparecem no app. Publicados ficam visíveis na vitrine.')}
   <div class="flex flex-wrap gap-2 mb-3">
     ${cats.map(c=>`<button class="chip px-3 py-1.5 ${ui.storeFilter===c?'bg-gold text-ink':'bg-card2 border border-line'}" onclick="ui.storeFilter='${c}';renderApp()">${c}</button>`).join('')}
-    <button class="btn-gold ml-auto" onclick="openListingForm()">+ Novo anúncio</button>
+    <span class="ml-auto flex gap-2"><button class="btn-ghost" onclick="publishForApp()">Publicar para o app</button><button class="btn-gold" onclick="openListingForm()">+ Novo anúncio</button></span>
   </div>
   ${ui.listingFormOpen ? listingFormHTML() : ''}
   <div class="grid md:grid-cols-2 gap-3">
@@ -537,10 +547,12 @@ function renderConfig(){
     <h2 class="font-semibold mb-1">Dados</h2>
     <p class="text-sm text-muted mb-3">Exporte o JSON que o app consome ou restaure a demonstração.</p>
     <div class="flex flex-wrap gap-2">
-      <button class="btn-gold" onclick="exportData()">Exportar JSON do app</button>
+      <button class="btn-gold" onclick="publishForApp()">Publicar para o app</button>
+      <button class="btn-ghost" onclick="exportData()">Exportar JSON do app</button>
       <label class="btn-ghost cursor-pointer">Importar JSON<input type="file" accept="application/json" class="hidden" onchange="importData(event)" /></label>
       <button class="btn-red" onclick="resetData()">Restaurar demonstração</button>
     </div>
+    <p class="text-xs text-muted mt-2">“Publicar para o app” baixa o studio-data.json com anúncios, calendário e contato. Veja o passo a passo em “Como publicar no app”, na Visão geral.</p>
   </div>`;
 }
 function saveSettings(ev){
@@ -566,6 +578,21 @@ function exportData(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download=`bocabello-gestao-${todayISO()}.json`; a.click(); URL.revokeObjectURL(a.href);
   toast('JSON exportado.');
+}
+
+/* Publicação para o app: mesmo payload do export, sem o estado interno do
+   painel, com carimbo de publicação. O app lê este arquivo como
+   studio-data.json (anúncios, calendário e contato). */
+function studioPublishPayload(){
+  const { _adminState, ...payload } = appExportPayload();
+  return { ...payload, publishedAt: new Date().toISOString() };
+}
+function publishForApp(){
+  const payload = studioPublishPayload();
+  const blob=new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='studio-data.json'; a.click(); URL.revokeObjectURL(a.href);
+  toast('studio-data.json gerado — envie para publicar no app.');
 }
 function importData(ev){
   const file=ev.target.files[0]; if(!file) return;
