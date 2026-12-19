@@ -44,6 +44,10 @@ const GH_API = 'https://api.github.com';
 const GH_REPO = 'leonardogeraldo/studiobocabello-app';
 const GH_FILE = 'studio-data.json';
 const GH_BRANCH = 'main';
+// Link oficial do GitHub que abre o formulário de token fine-grained já
+// preenchido (nome, dono do recurso, validade e Contents: write).
+// O GitHub não pré-seleciona o repositório: esse passo continua manual.
+const GH_TOKEN_TEMPLATE_URL = 'https://github.com/settings/personal-access-tokens/new?name=Studio+Bocabello+Admin&description=Publicar+studio-data.json+no+app+Studio+Bocabello&target_name=leonardogeraldo&expires_in=90&contents=write';
 let ghPublish = { busy:false, kind:'', status:'', commitUrl:'' };
 let ghTest = { busy:false, kind:'', msg:'' };
 const SEED_LISTINGS = [{"id": "s1", "name": "Shimpaku Shohin em formação", "speciesId": "shimpaku", "category": "Pré-bonsai", "priceBRL": 590, "ageYears": 6, "heightCm": 18, "pot": "Vaso de treino de cerâmica, 15 cm", "style": "Shohin", "description": "Shimpaku jovem com tronco já com movimento e patamares definidos, pronto para a primeira aramação fina. Folhagem densa e saudável, ideal para quem quer conduzir um shohin desde a formação. Acompanha orientações de cultivo do Studio.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg/960px-Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg", "credit": "Daderot — CC0"}, {"id": "s2", "name": "Shimpaku de exposição", "speciesId": "shimpaku", "category": "Bonsai", "priceBRL": 7900, "ageYears": 22, "heightCm": 42, "pot": "Vaso japonês Tokoname, 32 cm", "style": "Moyogi", "description": "Shimpaku maduro com jin e shari naturais, casca com caráter e folhagem em almofadas bem definidas. Árvore de exposição, com nebari radial e presença marcante. Peça de coleção para cultivadores experientes.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg/960px-Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg", "credit": "Daderot — CC0"}, {"id": "s3", "name": "Pinheiro Negro 'Kotobuki'", "speciesId": "pinheiro-negro", "category": "Bonsai", "priceBRL": 4800, "ageYears": 15, "heightCm": 38, "pot": "Vaso retangular de cerâmica, 30 cm", "style": "Chokkan", "description": "Pinheiro negro de agulhas curtas e vigor equilibrado, com velas pinçadas na estação para brotação traseira. Tronco reto e imponente, clássico do estilo chokkan. Transplante recente em substrato drenante.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s4", "name": "Pinheiro Negro pré-bonsai", "speciesId": "pinheiro-negro", "category": "Pré-bonsai", "priceBRL": 420, "ageYears": 4, "heightCm": 25, "pot": "Vaso de cultivo, 18 cm", "style": "Moyogi", "description": "Muda selecionada com boa base de tronco e raízes saudáveis, pronta para a primeira estruturação. Excelente ponto de partida para aprender o manejo de velas do kuromatsu. Crescimento vigoroso na última estação.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s5", "name": "Ficus Microcarpa com raízes aéreas", "speciesId": "ficus-microcarpa", "category": "Bonsai", "priceBRL": 1450, "ageYears": 9, "heightCm": 35, "pot": "Vaso oval esmaltado, 28 cm", "style": "Banyan", "description": "Ficus com raízes aéreas em desenvolvimento e copa ampla, perfeito para ambientes internos bem iluminados. Espécie generosa, que responde rápido à poda e perdoa descuidos de rega. Ótima primeira árvore formada.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/2023_Bonsai_Ficus_Microcarpa_Bot_Zahr_Praha.jpg/960px-2023_Bonsai_Ficus_Microcarpa_Bot_Zahr_Praha.jpg", "credit": "Mojmir Churavy — CC BY-SA 4.0"}, {"id": "s6", "name": "Jabuticaba frutificando", "speciesId": "jabuticaba", "category": "Bonsai", "priceBRL": 2200, "ageYears": 12, "heightCm": 40, "pot": "Vaso redondo de cerâmica, 30 cm", "style": "Moyogi", "description": "Jabuticaba em idade de produção, que floresce e frutifica no tronco com rega abundante. Casca que se renova em lâminas, típica da espécie, e ramificação fina já estabelecida. Um clássico brasileiro para a bancada.", "status": "Reservado", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Plinia_cauliflora_bonsai.jpg/960px-Plinia_cauliflora_bonsai.jpg", "credit": "Tangopaso — Public domain"}, {"id": "s7", "name": "Azaleia Satsuki em floração", "speciesId": "azaleia", "category": "Bonsai", "priceBRL": 1890, "ageYears": 10, "heightCm": 32, "pot": "Vaso oval de cerâmica, 26 cm", "style": "Moyogi", "description": "Satsuki com floração abundante no fim da primavera e estrutura de galhos bem distribuída. Poda pós-floração já realizada para garantir a próxima florada. Peça de destaque em qualquer coleção.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Rhododendron_indicum_Bonsai.jpg/960px-Rhododendron_indicum_Bonsai.jpg", "credit": "KENPEI — CC BY-SA 3.0"}, {"id": "s8", "name": "Acer Palmatum pré-bonsai", "speciesId": "acer-palmatum", "category": "Pré-bonsai", "priceBRL": 380, "ageYears": 3, "heightCm": 28, "pot": "Vaso de cultivo, 18 cm", "style": "Chokkan", "description": "Acer jovem com tronco em engrossamento e boa brotação lateral, pronto para definir a linha principal. Folhas que avermelham no outono com noites frias. Ideal para praticar desfolha e pinçamento.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Acer_Palmatum_bonsai_2.JPG/960px-Acer_Palmatum_bonsai_2.JPG", "credit": "Jeffrey O. Gustafson — CC BY-SA 3.0"}, {"id": "s9", "name": "Ulmeiro Chinês formado", "speciesId": "ulmeiro", "category": "Bonsai", "priceBRL": 980, "ageYears": 7, "heightCm": 30, "pot": "Vaso retangular de cerâmica, 24 cm", "style": "Moyogi", "description": "Ulmeiro com ramificação fina e folhas pequenas, muito tolerante a podas e ideal para iniciantes que querem resultado rápido. Tolera bem ambientes internos com luz forte. Manutenção simples e recompensadora.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Ulmus_parvifolia_bonsai%2C_Longwood_Gardens_2022.jpg/960px-Ulmus_parvifolia_bonsai%2C_Longwood_Gardens_2022.jpg", "credit": "Shuvaev — CC BY-SA 4.0"}, {"id": "s10", "name": "Portulacaria Afra pré-bonsai", "speciesId": "portulacaria", "category": "Pré-bonsai", "priceBRL": 240, "ageYears": 3, "heightCm": 20, "pot": "Vaso de cultivo, 15 cm", "style": "Shohin", "description": "Portulacaria suculenta de crescimento rápido, perfeita para treinar poda e aramação sem medo. Tronco já com conicidade inicial e folhas carnosas e brilhantes. A porta de entrada mais acessível ao bonsai.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Portulacaria_afra_%28bonsai%29_D220524.jpg/960px-Portulacaria_afra_%28bonsai%29_D220524.jpg", "credit": "Tangopaso — Public domain"}, {"id": "s11", "name": "Oliveira com tronco retorcido", "speciesId": "oliveira", "category": "Bonsai", "priceBRL": 3600, "ageYears": 18, "heightCm": 45, "pot": "Vaso de cerâmica artesanal, 34 cm", "style": "Literati", "description": "Oliveira antiga com tronco retorcido e madeira com caráter mediterrâneo, folhagem prateada no verso. Árvore de presença escultural, que pede sol pleno e rega espaçada. Peça para colecionadores.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Olea_europaea_%27Manzanillo%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Olea_europaea_%27Manzanillo%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s12", "name": "Caliandra em formação", "speciesId": "caliandra", "category": "Pré-bonsai", "priceBRL": 320, "ageYears": 4, "heightCm": 26, "pot": "Vaso de cultivo, 18 cm", "style": "Moyogi", "description": "Caliandra brasileira de flores em pompom rosa, com brotação vigorosa após cada poda. Tronco em formação com boa base para o estilo moyogi. Floresce várias vezes ao ano em clima quente.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Orto_Botanico_di_Napoli_Calliandra_tweedii.jpg/960px-Orto_Botanico_di_Napoli_Calliandra_tweedii.jpg", "credit": "Wolfgang Moroder — CC BY-SA 3.0"}, {"id": "s13", "name": "Primavera (Bougainvillea) florífera", "speciesId": "primavera", "category": "Bonsai", "priceBRL": 1650, "ageYears": 8, "heightCm": 36, "pot": "Vaso oval de cerâmica, 28 cm", "style": "Kengai", "description": "Bougainvillea em semicascata com brácteas coloridas por longos períodos sob sol pleno. Tronco com movimento e casca envelhecida. Uma explosão de cor para varandas ensolaradas.", "status": "Vendido", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Bonsai_--_Bougainvillea_%281461488575%29.jpg/960px-Bonsai_--_Bougainvillea_%281461488575%29.jpg", "credit": "Dinesh Valke from Thane, India — CC BY-SA 2.0"}, {"id": "s14", "name": "Ficus Retusa pré-bonsai", "speciesId": "ficus-retusa", "category": "Pré-bonsai", "priceBRL": 290, "ageYears": 4, "heightCm": 24, "pot": "Vaso de cultivo, 16 cm", "style": "Moyogi", "description": "Ficus retusa com tronco em engrossamento e raízes bem distribuídas, pronto para a primeira poda estrutural. Cresce rápido e aceita bem a aramação. Excelente material de estudo para iniciantes.", "status": "Reservado", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Ficus_retusa_kz02.jpg/960px-Ficus_retusa_kz02.jpg", "credit": "Krzysztof Ziarnek, Kenraiz — CC BY-SA 4.0"}];
@@ -635,13 +639,27 @@ function removeGhToken(){
 function ghHeaders(token){
   return { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
 }
-function ghErrorMessage(status, apiMsg){
-  if(status===401) return 'Token inválido ou expirado. Gere um novo token no GitHub e salve aqui.';
-  if(status===403) return 'Sem permissão. Confira se o token é fine-grained, só para este repositório, com Contents: Read and write.';
-  if(status===404) return 'Repositório ou arquivo não acessível com este token. Confira o repositório selecionado ao criar o token.';
-  if(status===409) return 'O arquivo mudou no GitHub durante a publicação. Tente publicar de novo.';
-  if(status===422) return 'O GitHub recusou os dados enviados.' + (apiMsg ? ' Detalhe: ' + apiMsg : '');
-  return 'Erro ' + status + ' do GitHub.' + (apiMsg ? ' Detalhe: ' + apiMsg : '');
+function ghAcceptedText(accepted){
+  if(!accepted) return '';
+  const friendly = String(accepted)
+    .replace(/contents=write/g, 'Contents: Read and write')
+    .replace(/contents=read/g, 'Contents: Read-only')
+    .replace(/metadata=read/g, 'Metadata: Read-only');
+  return ' O GitHub pede: ' + friendly + '.';
+}
+function ghErrorMessage(status, apiMsg, accepted){
+  const detail = (apiMsg ? ' Detalhe do GitHub: ' + apiMsg + '.' : '') + ghAcceptedText(accepted);
+  if(status===401) return 'Token inválido ou expirado. Gere um novo token no GitHub e salve aqui.' + detail;
+  if(status===403) return 'Sem permissão para gravar. No token fine-grained, confira nesta ordem: (1) Resource owner = leonardogeraldo; (2) Repository access inclui leonardogeraldo/studiobocabello-app; (3) Repository permissions → Contents = Read and write. Salve com Update token e publique de novo; se continuar, gere um token novo pelo botão “Criar token já preenchido” e substitua o salvo.' + detail;
+  if(status===404) return 'Repositório ou arquivo não acessível com este token. Confira o Resource owner e o repositório selecionado ao criar o token.' + detail;
+  if(status===409) return 'O arquivo mudou no GitHub durante a publicação. Tente publicar de novo.' + detail;
+  if(status===422) return 'O GitHub recusou os dados enviados.' + detail;
+  return 'Erro ' + status + ' do GitHub.' + detail;
+}
+function ghApiError(res, data){
+  let accepted = '';
+  try { accepted = res.headers.get('x-accepted-github-permissions') || ''; } catch(e){}
+  return { status: res.status, message: data && data.message, accepted };
 }
 function publishFeedbackHtml(){
   if(!ghPublish.status) return '';
@@ -672,12 +690,17 @@ function renderGithubBlock(){
       <button class="btn-ghost" ${ghTest.busy?'disabled style="opacity:.6"':''} onclick="testGhConnection()">${ghTest.busy?'Testando…':'Testar conexão'}</button>
     </div>
     ${ghTest.msg?`<div class="bg-card2 border ${testBorder} rounded-xl px-3 py-2 text-sm mt-3" role="status">${esc(ghTest.msg)}</div>`:''}
+    <div class="flex flex-wrap gap-2 mt-3">
+      <a class="btn-gold" href="${GH_TOKEN_TEMPLATE_URL}" target="_blank" rel="noopener">Criar token já preenchido (Contents: Read and write)</a>
+    </div>
     <ol class="text-xs text-muted space-y-1 list-decimal list-inside mt-3">
-      <li>No GitHub: <b class="text-cream">Settings → Developer settings → Fine-grained tokens → Generate new token</b>.</li>
-      <li>Em “Repository access”, escolha <b class="text-cream">Only select repositories</b> e selecione apenas <b class="text-cream">${GH_REPO}</b>.</li>
-      <li>Em “Repository permissions”, defina <b class="text-cream">Contents: Read and write</b> e gere o token.</li>
-      <li>Cole o token aqui, salve e toque em “Testar conexão”.</li>
+      <li>Toque no botão acima: o GitHub abre o formulário com nome, dono <b class="text-cream">leonardogeraldo</b>, validade de 90 dias e <b class="text-cream">Contents: Read and write</b> já preenchidos.</li>
+      <li>Em “Repository access”, escolha <b class="text-cream">Only select repositories</b> e selecione apenas <b class="text-cream">${GH_REPO}</b> (esse passo o GitHub não pré-preenche).</li>
+      <li>Confira <b class="text-cream">Contents: Read and write</b> e toque em <b class="text-cream">Generate token</b>. Copie o token na hora — ele aparece uma única vez.</li>
+      <li>Cole o token aqui, salve, teste a conexão e publique. Nunca cole o token em chat.</li>
     </ol>
+    <p class="text-xs text-muted mt-3">Já tem um token e a publicação deu “Sem permissão”? No GitHub, abra <b class="text-cream">Settings → Developer settings → Fine-grained tokens</b>, toque no token → <b class="text-cream">Edit</b>, confira o repositório em “Repository access” e <b class="text-cream">Contents: Read and write</b>, salve com <b class="text-cream">Update token</b> (o token continua o mesmo) e publique de novo. Se ainda falhar, gere um token novo pelo botão acima, substitua o salvo aqui e apague o antigo no GitHub.</p>
+    <p class="text-xs text-muted mt-2">“Testar conexão” confirma que o repositório e o arquivo estão legíveis com o token. A permissão de escrita do token só se confirma na publicação — o campo <b class="text-cream">push</b> da API descreve a conta, não o token fine-grained.</p>
   </div>`;
 }
 async function testGhConnection(){
@@ -688,12 +711,24 @@ async function testGhConnection(){
     const res = await fetch(`${GH_API}/repos/${GH_REPO}`, { headers: ghHeaders(token) });
     const data = await res.json().catch(()=>({}));
     if(res.ok){
+      // O campo permissions.push descreve a conta dona do token, não a
+      // permissão Contents do token fine-grained. Por isso o teste também
+      // lê o arquivo publicado e deixa claro que a escrita só se confirma
+      // ao publicar (PUT /contents exige Contents: write).
       const push = !!(data && data.permissions && data.permissions.push);
+      let fileNote = '';
+      try {
+        const fileRes = await fetch(`${GH_API}/repos/${GH_REPO}/contents/${GH_FILE}?ref=${GH_BRANCH}`, { headers: ghHeaders(token) });
+        if(fileRes.ok) fileNote = ` O arquivo ${GH_FILE} está legível com este token.`;
+        else if(fileRes.status===404) fileNote = ` O arquivo ${GH_FILE} ainda não existe no repositório — a primeira publicação o cria.`;
+        else fileNote = ' A leitura do arquivo falhou (' + fileRes.status + '); confira o repositório selecionado no token.';
+      } catch(e) { fileNote = ''; }
       ghTest = push
-        ? { busy:false, kind:'ok', msg:`Conexão OK: ${data.full_name || GH_REPO} — o token permite escrita (push).` }
-        : { busy:false, kind:'warn', msg:`Conexão OK: ${data.full_name || GH_REPO}, mas o token não indica permissão de escrita. Confira Contents: Read and write.` };
+        ? { busy:false, kind:'ok', msg:`Conexão OK: ${data.full_name || GH_REPO} acessível.${fileNote} A escrita do token (Contents: Read and write) só se confirma ao tocar em “Publicar para o app”.` }
+        : { busy:false, kind:'warn', msg:`Conexão OK: ${data.full_name || GH_REPO}, mas a conta não indica push neste repositório.${fileNote} Confira o Resource owner do token e Contents: Read and write.` };
     } else {
-      ghTest = { busy:false, kind:'error', msg: ghErrorMessage(res.status, data && data.message) };
+      const err = ghApiError(res, data);
+      ghTest = { busy:false, kind:'error', msg: ghErrorMessage(err.status, err.message, err.accepted) };
     }
   } catch(e) {
     ghTest = { busy:false, kind:'error', msg:'Não foi possível falar com o GitHub. Confira a conexão e tente de novo.' };
@@ -710,7 +745,7 @@ async function ghGetSha(token){
   const res = await fetch(`${GH_API}/repos/${GH_REPO}/contents/${GH_FILE}?ref=${GH_BRANCH}`, { headers: ghHeaders(token) });
   if(res.status===404) return null;
   const data = await res.json().catch(()=>({}));
-  if(!res.ok) throw { status: res.status, message: data && data.message };
+  if(!res.ok) throw ghApiError(res, data);
   return data.sha || null;
 }
 async function ghPutFile(token, jsonText, sha){
@@ -722,7 +757,7 @@ async function ghPutFile(token, jsonText, sha){
     body: JSON.stringify(body)
   });
   const data = await res.json().catch(()=>({}));
-  if(!res.ok) throw { status: res.status, message: data && data.message };
+  if(!res.ok) throw ghApiError(res, data);
   return data;
 }
 async function ghPublishAttempt(token, jsonText){
@@ -748,7 +783,7 @@ async function publishForApp(){
     ghPublish = { busy:false, kind:'ok', commitUrl:url, status:`Publicado no GitHub às ${hora}. O app mostra os dados novos na próxima abertura.` };
     toast('Publicado no GitHub.');
   } catch(e) {
-    const msg = (e && e.status) ? ghErrorMessage(e.status, e.message) : 'Não foi possível falar com o GitHub. Confira a conexão e tente de novo.';
+    const msg = (e && e.status) ? ghErrorMessage(e.status, e.message, e.accepted) : 'Não foi possível falar com o GitHub. Confira a conexão e tente de novo.';
     ghPublish = { busy:false, kind:'error', commitUrl:'', status:'Falha ao publicar: ' + msg };
   }
   renderApp();
