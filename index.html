@@ -37,6 +37,15 @@ tailwind.config = { theme: { extend: { colors: {
 <script>
 /* ================= ESTADO ================= */
 const STORE_KEY = 'bocabello-admin-v1';
+/* Publicação automática no GitHub: o token fica numa chave separada do
+   localStorage (nunca entra no estado nem no export/import JSON). */
+const GH_TOKEN_KEY = 'bocabello-admin-gh-token';
+const GH_API = 'https://api.github.com';
+const GH_REPO = 'leonardogeraldo/studiobocabello-app';
+const GH_FILE = 'studio-data.json';
+const GH_BRANCH = 'main';
+let ghPublish = { busy:false, kind:'', status:'', commitUrl:'' };
+let ghTest = { busy:false, kind:'', msg:'' };
 const SEED_LISTINGS = [{"id": "s1", "name": "Shimpaku Shohin em formação", "speciesId": "shimpaku", "category": "Pré-bonsai", "priceBRL": 590, "ageYears": 6, "heightCm": 18, "pot": "Vaso de treino de cerâmica, 15 cm", "style": "Shohin", "description": "Shimpaku jovem com tronco já com movimento e patamares definidos, pronto para a primeira aramação fina. Folhagem densa e saudável, ideal para quem quer conduzir um shohin desde a formação. Acompanha orientações de cultivo do Studio.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg/960px-Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg", "credit": "Daderot — CC0"}, {"id": "s2", "name": "Shimpaku de exposição", "speciesId": "shimpaku", "category": "Bonsai", "priceBRL": 7900, "ageYears": 22, "heightCm": 42, "pot": "Vaso japonês Tokoname, 32 cm", "style": "Moyogi", "description": "Shimpaku maduro com jin e shari naturais, casca com caráter e folhagem em almofadas bem definidas. Árvore de exposição, com nebari radial e presença marcante. Peça de coleção para cultivadores experientes.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg/960px-Juniperus_chinensis_%27Shimpaku%27%2C_bonsai_-_Huntington_Botanical_Gardens_-_San_Marino%2C_CA_-_DSC01223.jpg", "credit": "Daderot — CC0"}, {"id": "s3", "name": "Pinheiro Negro 'Kotobuki'", "speciesId": "pinheiro-negro", "category": "Bonsai", "priceBRL": 4800, "ageYears": 15, "heightCm": 38, "pot": "Vaso retangular de cerâmica, 30 cm", "style": "Chokkan", "description": "Pinheiro negro de agulhas curtas e vigor equilibrado, com velas pinçadas na estação para brotação traseira. Tronco reto e imponente, clássico do estilo chokkan. Transplante recente em substrato drenante.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s4", "name": "Pinheiro Negro pré-bonsai", "speciesId": "pinheiro-negro", "category": "Pré-bonsai", "priceBRL": 420, "ageYears": 4, "heightCm": 25, "pot": "Vaso de cultivo, 18 cm", "style": "Moyogi", "description": "Muda selecionada com boa base de tronco e raízes saudáveis, pronta para a primeira estruturação. Excelente ponto de partida para aprender o manejo de velas do kuromatsu. Crescimento vigoroso na última estação.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Pinus_thunbergii_%27Kotobuki%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s5", "name": "Ficus Microcarpa com raízes aéreas", "speciesId": "ficus-microcarpa", "category": "Bonsai", "priceBRL": 1450, "ageYears": 9, "heightCm": 35, "pot": "Vaso oval esmaltado, 28 cm", "style": "Banyan", "description": "Ficus com raízes aéreas em desenvolvimento e copa ampla, perfeito para ambientes internos bem iluminados. Espécie generosa, que responde rápido à poda e perdoa descuidos de rega. Ótima primeira árvore formada.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/2023_Bonsai_Ficus_Microcarpa_Bot_Zahr_Praha.jpg/960px-2023_Bonsai_Ficus_Microcarpa_Bot_Zahr_Praha.jpg", "credit": "Mojmir Churavy — CC BY-SA 4.0"}, {"id": "s6", "name": "Jabuticaba frutificando", "speciesId": "jabuticaba", "category": "Bonsai", "priceBRL": 2200, "ageYears": 12, "heightCm": 40, "pot": "Vaso redondo de cerâmica, 30 cm", "style": "Moyogi", "description": "Jabuticaba em idade de produção, que floresce e frutifica no tronco com rega abundante. Casca que se renova em lâminas, típica da espécie, e ramificação fina já estabelecida. Um clássico brasileiro para a bancada.", "status": "Reservado", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Plinia_cauliflora_bonsai.jpg/960px-Plinia_cauliflora_bonsai.jpg", "credit": "Tangopaso — Public domain"}, {"id": "s7", "name": "Azaleia Satsuki em floração", "speciesId": "azaleia", "category": "Bonsai", "priceBRL": 1890, "ageYears": 10, "heightCm": 32, "pot": "Vaso oval de cerâmica, 26 cm", "style": "Moyogi", "description": "Satsuki com floração abundante no fim da primavera e estrutura de galhos bem distribuída. Poda pós-floração já realizada para garantir a próxima florada. Peça de destaque em qualquer coleção.", "status": "Disponível", "featured": true, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Rhododendron_indicum_Bonsai.jpg/960px-Rhododendron_indicum_Bonsai.jpg", "credit": "KENPEI — CC BY-SA 3.0"}, {"id": "s8", "name": "Acer Palmatum pré-bonsai", "speciesId": "acer-palmatum", "category": "Pré-bonsai", "priceBRL": 380, "ageYears": 3, "heightCm": 28, "pot": "Vaso de cultivo, 18 cm", "style": "Chokkan", "description": "Acer jovem com tronco em engrossamento e boa brotação lateral, pronto para definir a linha principal. Folhas que avermelham no outono com noites frias. Ideal para praticar desfolha e pinçamento.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Acer_Palmatum_bonsai_2.JPG/960px-Acer_Palmatum_bonsai_2.JPG", "credit": "Jeffrey O. Gustafson — CC BY-SA 3.0"}, {"id": "s9", "name": "Ulmeiro Chinês formado", "speciesId": "ulmeiro", "category": "Bonsai", "priceBRL": 980, "ageYears": 7, "heightCm": 30, "pot": "Vaso retangular de cerâmica, 24 cm", "style": "Moyogi", "description": "Ulmeiro com ramificação fina e folhas pequenas, muito tolerante a podas e ideal para iniciantes que querem resultado rápido. Tolera bem ambientes internos com luz forte. Manutenção simples e recompensadora.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Ulmus_parvifolia_bonsai%2C_Longwood_Gardens_2022.jpg/960px-Ulmus_parvifolia_bonsai%2C_Longwood_Gardens_2022.jpg", "credit": "Shuvaev — CC BY-SA 4.0"}, {"id": "s10", "name": "Portulacaria Afra pré-bonsai", "speciesId": "portulacaria", "category": "Pré-bonsai", "priceBRL": 240, "ageYears": 3, "heightCm": 20, "pot": "Vaso de cultivo, 15 cm", "style": "Shohin", "description": "Portulacaria suculenta de crescimento rápido, perfeita para treinar poda e aramação sem medo. Tronco já com conicidade inicial e folhas carnosas e brilhantes. A porta de entrada mais acessível ao bonsai.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Portulacaria_afra_%28bonsai%29_D220524.jpg/960px-Portulacaria_afra_%28bonsai%29_D220524.jpg", "credit": "Tangopaso — Public domain"}, {"id": "s11", "name": "Oliveira com tronco retorcido", "speciesId": "oliveira", "category": "Bonsai", "priceBRL": 3600, "ageYears": 18, "heightCm": 45, "pot": "Vaso de cerâmica artesanal, 34 cm", "style": "Literati", "description": "Oliveira antiga com tronco retorcido e madeira com caráter mediterrâneo, folhagem prateada no verso. Árvore de presença escultural, que pede sol pleno e rega espaçada. Peça para colecionadores.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Olea_europaea_%27Manzanillo%27_bonsai%2C_Longwood_Gardens_2023.jpg/960px-Olea_europaea_%27Manzanillo%27_bonsai%2C_Longwood_Gardens_2023.jpg", "credit": "Shuvaev — CC BY 4.0"}, {"id": "s12", "name": "Caliandra em formação", "speciesId": "caliandra", "category": "Pré-bonsai", "priceBRL": 320, "ageYears": 4, "heightCm": 26, "pot": "Vaso de cultivo, 18 cm", "style": "Moyogi", "description": "Caliandra brasileira de flores em pompom rosa, com brotação vigorosa após cada poda. Tronco em formação com boa base para o estilo moyogi. Floresce várias vezes ao ano em clima quente.", "status": "Disponível", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Orto_Botanico_di_Napoli_Calliandra_tweedii.jpg/960px-Orto_Botanico_di_Napoli_Calliandra_tweedii.jpg", "credit": "Wolfgang Moroder — CC BY-SA 3.0"}, {"id": "s13", "name": "Primavera (Bougainvillea) florífera", "speciesId": "primavera", "category": "Bonsai", "priceBRL": 1650, "ageYears": 8, "heightCm": 36, "pot": "Vaso oval de cerâmica, 28 cm", "style": "Kengai", "description": "Bougainvillea em semicascata com brácteas coloridas por longos períodos sob sol pleno. Tronco com movimento e casca envelhecida. Uma explosão de cor para varandas ensolaradas.", "status": "Vendido", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Bonsai_--_Bougainvillea_%281461488575%29.jpg/960px-Bonsai_--_Bougainvillea_%281461488575%29.jpg", "credit": "Dinesh Valke from Thane, India — CC BY-SA 2.0"}, {"id": "s14", "name": "Ficus Retusa pré-bonsai", "speciesId": "ficus-retusa", "category": "Pré-bonsai", "priceBRL": 290, "ageYears": 4, "heightCm": 24, "pot": "Vaso de cultivo, 16 cm", "style": "Moyogi", "description": "Ficus retusa com tronco em engrossamento e raízes bem distribuídas, pronto para a primeira poda estrutural. Cresce rápido e aceita bem a aramação. Excelente material de estudo para iniciantes.", "status": "Reservado", "featured": false, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Ficus_retusa_kz02.jpg/960px-Ficus_retusa_kz02.jpg", "credit": "Krzysztof Ziarnek, Kenraiz — CC BY-SA 4.0"}];
 
 const DEMO_USERS = [
@@ -245,18 +254,20 @@ function renderOverview(){
     <h2 class="font-semibold mb-1">Dados do painel</h2>
     <p class="text-sm text-muted mb-3">Exporte o JSON no formato que o app consome (anúncios, calendário e contato) ou importe um backup anterior.</p>
     <div class="flex flex-wrap gap-2">
-      <button class="btn-gold" onclick="publishForApp()">Publicar para o app</button>
+      <button class="btn-gold" ${ghPublish.busy?'disabled style="opacity:.6"':''} onclick="publishForApp()">${ghPublish.busy?'Publicando…':'Publicar para o app'}</button>
+      <button class="btn-ghost" onclick="downloadStudioData()">Baixar arquivo</button>
       <button class="btn-ghost" onclick="exportData()">Exportar JSON do app</button>
       <label class="btn-ghost cursor-pointer">Importar JSON<input type="file" accept="application/json" class="hidden" onchange="importData(event)" /></label>
       <button class="btn-ghost" onclick="resetData()">Restaurar dados de demonstração</button>
     </div>
+    ${publishFeedbackHtml()}
   </div>
   <div class="bg-card border border-gold/40 rounded-2xl p-4 mt-3">
     <h2 class="font-semibold mb-1">Como publicar no app</h2>
     <ol class="text-sm text-muted space-y-1 list-decimal list-inside">
       <li>Edite os anúncios, o calendário e o contato aqui no painel.</li>
-      <li>Toque em <b class="text-cream">Publicar para o app</b> — o arquivo <b class="text-cream">studio-data.json</b> é baixado.</li>
-      <li>Envie esse arquivo para ser colocado no repositório do app (mesma pasta do index.html). Na versão completa, esta etapa será automática via backend.</li>
+      <li>Com o token salvo em <b class="text-cream">Configurações → Publicação automática (GitHub)</b>, toque em <b class="text-cream">Publicar para o app</b> — o <b class="text-cream">studio-data.json</b> vai direto ao GitHub e o link do commit aparece na tela.</li>
+      <li>Sem token, o arquivo é baixado: envie para ser colocado no repositório do app (mesma pasta do index.html). O botão <b class="text-cream">Baixar arquivo</b> faz isso a qualquer momento.</li>
       <li>Na próxima abertura, o app mostra os dados novos com o selo “Dados atualizados pelo Studio”.</li>
     </ol>
   </div>`;
@@ -334,8 +345,9 @@ function renderStore(){
   return `${sectionTitle('Bocabello Store', 'Anúncios que aparecem no app. Publicados ficam visíveis na vitrine.')}
   <div class="flex flex-wrap gap-2 mb-3">
     ${cats.map(c=>`<button class="chip px-3 py-1.5 ${ui.storeFilter===c?'bg-gold text-ink':'bg-card2 border border-line'}" onclick="ui.storeFilter='${c}';renderApp()">${c}</button>`).join('')}
-    <span class="ml-auto flex gap-2"><button class="btn-ghost" onclick="publishForApp()">Publicar para o app</button><button class="btn-gold" onclick="openListingForm()">+ Novo anúncio</button></span>
+    <span class="ml-auto flex gap-2"><button class="btn-ghost" ${ghPublish.busy?'disabled style="opacity:.6"':''} onclick="publishForApp()">${ghPublish.busy?'Publicando…':'Publicar para o app'}</button><button class="btn-ghost" onclick="downloadStudioData()">Baixar arquivo</button><button class="btn-gold" onclick="openListingForm()">+ Novo anúncio</button></span>
   </div>
+  ${publishFeedbackHtml()}
   ${ui.listingFormOpen ? listingFormHTML() : ''}
   <div class="grid md:grid-cols-2 gap-3">
   ${list.map(l=>`
@@ -543,16 +555,19 @@ function renderConfig(){
     <label class="text-xs text-muted block mt-3">Texto do cartão de contato</label><textarea id="cfg-text" class="field mt-1" rows="2">${esc(s.contactText)}</textarea>
     <button class="btn-gold mt-4" type="submit">Salvar configurações</button>
   </form>
+  ${renderGithubBlock()}
   <div class="bg-card border border-line rounded-2xl p-4 mt-3">
     <h2 class="font-semibold mb-1">Dados</h2>
     <p class="text-sm text-muted mb-3">Exporte o JSON que o app consome ou restaure a demonstração.</p>
     <div class="flex flex-wrap gap-2">
-      <button class="btn-gold" onclick="publishForApp()">Publicar para o app</button>
+      <button class="btn-gold" ${ghPublish.busy?'disabled style="opacity:.6"':''} onclick="publishForApp()">${ghPublish.busy?'Publicando…':'Publicar para o app'}</button>
+      <button class="btn-ghost" onclick="downloadStudioData()">Baixar arquivo</button>
       <button class="btn-ghost" onclick="exportData()">Exportar JSON do app</button>
       <label class="btn-ghost cursor-pointer">Importar JSON<input type="file" accept="application/json" class="hidden" onchange="importData(event)" /></label>
       <button class="btn-red" onclick="resetData()">Restaurar demonstração</button>
     </div>
-    <p class="text-xs text-muted mt-2">“Publicar para o app” baixa o studio-data.json com anúncios, calendário e contato. Veja o passo a passo em “Como publicar no app”, na Visão geral.</p>
+    ${publishFeedbackHtml()}
+    <p class="text-xs text-muted mt-2">“Publicar para o app” envia o studio-data.json direto ao GitHub quando há um token salvo; sem token, baixa o arquivo. “Baixar arquivo” sempre baixa. Veja o passo a passo em “Como publicar no app”, na Visão geral.</p>
   </div>`;
 }
 function saveSettings(ev){
@@ -587,12 +602,156 @@ function studioPublishPayload(){
   const { _adminState, ...payload } = appExportPayload();
   return { ...payload, publishedAt: new Date().toISOString() };
 }
-function publishForApp(){
+function downloadStudioData(){
   const payload = studioPublishPayload();
   const blob=new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='studio-data.json'; a.click(); URL.revokeObjectURL(a.href);
-  toast('studio-data.json gerado — envie para publicar no app.');
+  toast('studio-data.json baixado.');
+}
+
+/* ================= PUBLICAÇÃO AUTOMÁTICA (GITHUB) =================
+   O token fica só neste aparelho, numa chave separada do localStorage —
+   nunca entra no estado do painel nem no export/import JSON, e nunca é
+   exibido por inteiro (no máximo os últimos 4 caracteres). */
+function getGhToken(){ try { return localStorage.getItem(GH_TOKEN_KEY) || ''; } catch(e){ return ''; } }
+function ghTokenHint(){
+  const t = getGhToken();
+  return t ? `token salvo ••••${t.slice(-4)}` : 'nenhum token salvo neste aparelho';
+}
+function saveGhToken(){
+  const input = document.getElementById('gh-token-input');
+  const value = input ? input.value.trim() : '';
+  if(!value){ toast('Cole o token antes de salvar.'); return; }
+  try { localStorage.setItem(GH_TOKEN_KEY, value); } catch(e){ toast('Não foi possível salvar o token neste aparelho.'); return; }
+  ghTest = { busy:false, kind:'', msg:'' };
+  renderApp(); toast('Token salvo neste aparelho.');
+}
+function removeGhToken(){
+  try { localStorage.removeItem(GH_TOKEN_KEY); } catch(e){}
+  ghTest = { busy:false, kind:'', msg:'' };
+  renderApp(); toast('Token removido deste aparelho.');
+}
+function ghHeaders(token){
+  return { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+}
+function ghErrorMessage(status, apiMsg){
+  if(status===401) return 'Token inválido ou expirado. Gere um novo token no GitHub e salve aqui.';
+  if(status===403) return 'Sem permissão. Confira se o token é fine-grained, só para este repositório, com Contents: Read and write.';
+  if(status===404) return 'Repositório ou arquivo não acessível com este token. Confira o repositório selecionado ao criar o token.';
+  if(status===409) return 'O arquivo mudou no GitHub durante a publicação. Tente publicar de novo.';
+  if(status===422) return 'O GitHub recusou os dados enviados.' + (apiMsg ? ' Detalhe: ' + apiMsg : '');
+  return 'Erro ' + status + ' do GitHub.' + (apiMsg ? ' Detalhe: ' + apiMsg : '');
+}
+function publishFeedbackHtml(){
+  if(!ghPublish.status) return '';
+  const border = ghPublish.kind==='error' ? 'border-brandred/60' : 'border-gold/40';
+  const link = ghPublish.commitUrl ? ` <a class="underline text-gold" href="${esc(ghPublish.commitUrl)}" target="_blank" rel="noopener">Ver commit no GitHub</a>` : '';
+  const shortcut = ghPublish.kind==='warn'
+    ? (can('config') ? ' <button class="underline text-gold" onclick="goSection(\'config\')">Abrir Configurações</button>' : ' Peça ao Admin para salvar o token em Configurações.')
+    : '';
+  return `<div class="bg-card2 border ${border} rounded-xl px-3 py-2 text-sm mt-3" role="status">${esc(ghPublish.status)}${link}${shortcut}</div>`;
+}
+function renderGithubBlock(){
+  const hasToken = !!getGhToken();
+  const testBorder = ghTest.kind==='error' ? 'border-brandred/60' : 'border-gold/40';
+  return `<div class="bg-card border border-line rounded-2xl p-4 mt-3">
+    <h2 class="font-semibold mb-1">Publicação automática (GitHub)</h2>
+    <p class="text-sm text-muted mb-3">Com um token salvo, “Publicar para o app” envia o studio-data.json direto ao repositório do app, sem baixar arquivo. O token fica apenas neste aparelho e não entra no JSON exportado.</p>
+    <div class="grid sm:grid-cols-3 gap-2 text-sm mb-3">
+      <div class="bg-card2 border border-line rounded-xl px-3 py-2"><span class="text-xs text-muted block">Repositório</span>${GH_REPO}</div>
+      <div class="bg-card2 border border-line rounded-xl px-3 py-2"><span class="text-xs text-muted block">Arquivo</span>${GH_FILE}</div>
+      <div class="bg-card2 border border-line rounded-xl px-3 py-2"><span class="text-xs text-muted block">Branch</span>${GH_BRANCH}</div>
+    </div>
+    <p class="text-sm mb-2">Estado: <b class="text-cream">${esc(ghTokenHint())}</b></p>
+    <label class="text-xs text-muted" for="gh-token-input">Token do GitHub (fine-grained)</label>
+    <input id="gh-token-input" type="password" class="field mt-1" placeholder="Cole o token (github_pat_…)" autocomplete="off" />
+    <div class="flex flex-wrap gap-2 mt-3">
+      <button class="btn-gold" onclick="saveGhToken()">Salvar token</button>
+      ${hasToken?'<button class="btn-red" onclick="removeGhToken()">Remover token</button>':''}
+      <button class="btn-ghost" ${ghTest.busy?'disabled style="opacity:.6"':''} onclick="testGhConnection()">${ghTest.busy?'Testando…':'Testar conexão'}</button>
+    </div>
+    ${ghTest.msg?`<div class="bg-card2 border ${testBorder} rounded-xl px-3 py-2 text-sm mt-3" role="status">${esc(ghTest.msg)}</div>`:''}
+    <ol class="text-xs text-muted space-y-1 list-decimal list-inside mt-3">
+      <li>No GitHub: <b class="text-cream">Settings → Developer settings → Fine-grained tokens → Generate new token</b>.</li>
+      <li>Em “Repository access”, escolha <b class="text-cream">Only select repositories</b> e selecione apenas <b class="text-cream">${GH_REPO}</b>.</li>
+      <li>Em “Repository permissions”, defina <b class="text-cream">Contents: Read and write</b> e gere o token.</li>
+      <li>Cole o token aqui, salve e toque em “Testar conexão”.</li>
+    </ol>
+  </div>`;
+}
+async function testGhConnection(){
+  const token = getGhToken();
+  if(!token){ ghTest = { busy:false, kind:'error', msg:'Salve um token primeiro para testar a conexão.' }; renderApp(); return; }
+  ghTest = { busy:true, kind:'', msg:'Testando conexão com o GitHub…' }; renderApp();
+  try {
+    const res = await fetch(`${GH_API}/repos/${GH_REPO}`, { headers: ghHeaders(token) });
+    const data = await res.json().catch(()=>({}));
+    if(res.ok){
+      const push = !!(data && data.permissions && data.permissions.push);
+      ghTest = push
+        ? { busy:false, kind:'ok', msg:`Conexão OK: ${data.full_name || GH_REPO} — o token permite escrita (push).` }
+        : { busy:false, kind:'warn', msg:`Conexão OK: ${data.full_name || GH_REPO}, mas o token não indica permissão de escrita. Confira Contents: Read and write.` };
+    } else {
+      ghTest = { busy:false, kind:'error', msg: ghErrorMessage(res.status, data && data.message) };
+    }
+  } catch(e) {
+    ghTest = { busy:false, kind:'error', msg:'Não foi possível falar com o GitHub. Confira a conexão e tente de novo.' };
+  }
+  renderApp();
+}
+function utf8ToBase64(text){
+  const bytes = new TextEncoder().encode(text);
+  let bin = ''; const chunk = 0x8000;
+  for(let i=0;i<bytes.length;i+=chunk){ bin += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk)); }
+  return btoa(bin);
+}
+async function ghGetSha(token){
+  const res = await fetch(`${GH_API}/repos/${GH_REPO}/contents/${GH_FILE}?ref=${GH_BRANCH}`, { headers: ghHeaders(token) });
+  if(res.status===404) return null;
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw { status: res.status, message: data && data.message };
+  return data.sha || null;
+}
+async function ghPutFile(token, jsonText, sha){
+  const body = { message:'Studio data published from admin panel', content: utf8ToBase64(jsonText), branch: GH_BRANCH };
+  if(sha) body.sha = sha;
+  const res = await fetch(`${GH_API}/repos/${GH_REPO}/contents/${GH_FILE}`, {
+    method:'PUT',
+    headers: { ...ghHeaders(token), 'Content-Type':'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw { status: res.status, message: data && data.message };
+  return data;
+}
+async function ghPublishAttempt(token, jsonText){
+  const sha = await ghGetSha(token);
+  return ghPutFile(token, jsonText, sha);
+}
+async function publishForApp(){
+  if(ghPublish.busy) return;
+  const token = getGhToken();
+  if(!token){
+    downloadStudioData();
+    ghPublish = { busy:false, kind:'warn', commitUrl:'', status:'Sem token salvo neste aparelho: o studio-data.json foi baixado. Para publicar direto no GitHub, salve um token em Configurações → Publicação automática (GitHub).' };
+    renderApp(); return;
+  }
+  const jsonText = JSON.stringify(studioPublishPayload(), null, 2);
+  ghPublish = { busy:true, kind:'', commitUrl:'', status:'Publicando no GitHub…' }; renderApp();
+  try {
+    let result;
+    try { result = await ghPublishAttempt(token, jsonText); }
+    catch(e){ if(e && e.status===409){ result = await ghPublishAttempt(token, jsonText); } else throw e; }
+    const url = (result && result.commit && result.commit.html_url) || '';
+    const hora = new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+    ghPublish = { busy:false, kind:'ok', commitUrl:url, status:`Publicado no GitHub às ${hora}. O app mostra os dados novos na próxima abertura.` };
+    toast('Publicado no GitHub.');
+  } catch(e) {
+    const msg = (e && e.status) ? ghErrorMessage(e.status, e.message) : 'Não foi possível falar com o GitHub. Confira a conexão e tente de novo.';
+    ghPublish = { busy:false, kind:'error', commitUrl:'', status:'Falha ao publicar: ' + msg };
+  }
+  renderApp();
 }
 function importData(ev){
   const file=ev.target.files[0]; if(!file) return;
